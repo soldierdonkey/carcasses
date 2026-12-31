@@ -76,12 +76,12 @@ Short and thick, or the animal looks like a goose. It is always there, even if t
 | Box at the shoulder, width | 1.1 of the head's, but 0.8 less than the shoulder and at least 0.7 of it | 7.8 (head 8, shoulder 11.4) | 8.8 (8, 9.6) |
 | The same, depth | 0.85 of the head's height, but 1.1 less than the shoulder and at least 0.7 of it | 7.4 (8, 9.7) | 6.6 (8, 7.7) |
 | Box at the head | 0.3 to 0.7 less on each side, and at least 0.8 of the head's width and 0.7 of its height | 6.4 x 6.2 | 7.7 x 6 |
-| Head, from square to the neck (90 less its x) | up to 16 degrees; hanging, up to 35 if the neck is 2 or longer | 12 and 34 | 14 and 16 |
+| Head, from square to the neck (90 less its x) | up to 16 degrees; hanging, up to 35 if out is 2 or more | 12 and 34 | 14 and 16 |
 
 - The cow is within 1 of these and stays as it is.
 - The turn of the head matters as much as the length: every degree opens a gap on one side of the neck and pushes the head's other corner into the shoulder. Keep the corner out: half the head's height, times the sine of what neck and head together are from square to the shoulder, is less than "out" (the pig, hanging: -8 and -74, so 8 from square, and 4 x sin 8 = 0.6).
-- A short neck can't reach the floor by its own turn. Turn it and the head by 10 at most about z, against each other, so that the head's back stays along the neck.
-- The box at the shoulder reaches 2 or more into the shoulder, so that no turn opens a hole there.
+- If out is less than 2, the neck can't reach the floor by its own turn. Turn it and the head by 10 at most about z, against each other, so that the head's back stays along the neck.
+- The box at the shoulder reaches 2 or more into the shoulder's deep box, so that no turn opens a hole there.
 
 ![A long, thin neck](docs/style/bad_neck.png)
 
@@ -128,7 +128,7 @@ Head down from the hind legs, belly to the viewer.
 | --- | --- | --- |
 | root | 0, 0, 180 | Upside down |
 | shoulder, rump | 4 and -3 (x) | Its weight pulls the spine almost straight |
-| neck, head | 6, 0, 5 and -56, 6, 7 (the pig: -8, 0, 4 and -74, 5, 6) | The head hangs, tilted and slightly turned. On a short neck the snout points down, or the jaw covers the throat |
+| neck, head | 6, 0, 5 and -56, 6, 7 (the pig: -8, 0, 4 and -74, 5, 6) | The head hangs, tilted and slightly turned. If [out](#the-neck) is less than 2, the snout points down, or the jaw covers the throat |
 | jaw | 20 (x) | Open wider than when lying |
 | hind legs | -12 and 12 (z) | Lean together, so the hooves meet at the hook |
 | hocks | -9, 0, 5 and -4, 0, -5 | Turn back, so the hooves are upright |
@@ -158,8 +158,8 @@ Lids, eyes and nose stand out from the head by 0.1 to 0.6, each by another amoun
 
 - **A fresh animal has no wound.** How it died doesn't show.
 - **Drained:** one deep cut across the throat, on the belly side of the neck. A dark slot (`hollow`) 1.6 high, almost as wide as the neck and 3 deep, and four or five ragged lips around it: `flesh` and `blood`, 0.4 to 1 high, uneven, standing out 0.1 to 0.3.
-- **Dried blood runs from the cut towards the head**, as it dries while hanging: `dried_blood` between the cut and the head and on the jaw, on two or three faces only. Leave at least 1.3 of neck there if the neck is 2 or longer. The runs start at the top of the tile, which on a box is the side towards the head, so draw the neck's blood as a `path` from the head to the cut and `omit` its `top`, `front` and `back`.
-- **On a shorter neck** the cut lies right behind the jaw and takes all of the throat that shows: the slot starts within 0.5 of the head's joint, runs over the front and halfway round the sides of the neck's first box, and its lips lie on both edges. The neck then has blood only on the strip beside the head, which shows when the head is turned or gone. The jaw carries the rest.
+- **Dried blood runs from the cut towards the head**, as it dries while hanging: `dried_blood` between the cut and the head and on the jaw, on two or three faces only. Leave at least 1.3 of neck there if [out](#the-neck) is 2 or more. The runs start at the top of the tile, which on a box is the side towards the head, so draw the neck's blood as a `path` from the head to the cut and `omit` its `top`, `front` and `back`.
+- **If out is less than 2**, the cut lies right behind the jaw and takes all of the throat that shows: the slot starts within 0.5 of the head's joint, runs over the front and halfway round the sides of the neck's first box, and its lips lie on both edges. The neck then has blood only on the strip beside the head, which shows when the head is turned or gone. The jaw carries the rest.
 - Nowhere else: no blood on the hide, the legs or the floor.
 
 ## Gore
@@ -260,7 +260,7 @@ A palette changes the meat, its dark seams, the thin fat and, slightly, the thic
    Give `--size` too if the game draws the mob larger or smaller than its texture. The script scales joints, boxes and slices, sets the neck by its rules, and keeps the cow's thickness of ribs, bones, loose flesh, ridges, rope and wound lips, and the steps between boxes. The names of parts and joints stay. It prints what it left out and which sizes are outside this guide.
 4. **Split what got too large, and merge what got too small**, in the order [below](#small-bodies). Merging applies piece by piece: a pig needs it only for its legs.
 5. **Redraw the head by hand.** It never scales.
-6. **Fix the poses.** The script keeps the turns it started from, moves `root` until the body lies on the floor and the hooves reach 23.6, and turns the neck and the legs until they rest on the floor. What is left: the legs it says it couldn't bring down, the `shifts` of short hind legs, the tail, and the head once it is redrawn. When you change the legs or the body, check all of it again.
+6. **Fix the poses.** The script keeps the turns it started from, moves `root` until the body lies on the floor and the hooves reach 23.6, and turns the neck and the legs until they rest on the floor. What is left: the legs it says it couldn't bring down, the hanging turn of the neck and the head if it says that it is too large, the `shifts` of short hind legs, the tail, and the head once it is redrawn. When you change the legs or the body, check all of it again.
 7. **Preview** after each change, at all stages. `--check` also tries each part gone alone, and every look that changes the shape:
 
    ```

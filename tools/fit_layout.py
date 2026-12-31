@@ -43,6 +43,8 @@ REACH, NECK_REACH = 25, 10  # degrees that the legs and the neck may be turned t
 NECK_OUT, NECK_LEAST = 0.3, 1   # how far the head stands out: this share of the body's depth and the gap; never less
 NECK_WIDTH = 1.1, 0.8, 0.7  # of the head's width; narrower than the shoulder by this; but at least this share of it
 NECK_DEPTH = 0.85, 1.1, 0.7     # the same with the head's height and the shoulder's depth
+NECK_IN = 2                 # how far the neck reaches into the shoulder, at least
+HEAD_TURN, LONG_NECK_TURN, LONG_NECK = 16, 35, 2    # how far the head may turn from square, and with this much out
 TOUCHES = 0.2               # near enough to the floor to stop turning
 DEEPEST = -0.45             # the lowest that anything may sink into the floor
 OUT = 0.3                   # the bleeding wound lies this far in front of the throat
@@ -247,7 +249,8 @@ def neck_factors(new, base, head):
 
 
 def set_neck(new, base, factors, out):
-    """Redoes the neck: as long as in the base, as thick as `factors` say, and moved until the head is `out`."""
+    """Redoes the neck: as thick as `factors` say, moved until the head is `out`, and as long as in the base, or longer
+    if it would end short of the shoulder. Returns how much longer."""
     kept = [e for e in new["elements"] if e["joint"] != "neck"]
     first = next(n for n, e in enumerate(new["elements"]) if e["joint"] == "neck")
     neck = []
@@ -264,6 +267,14 @@ def set_neck(new, base, factors, out):
             e["box"][0], e["box"][2], e["box"][3], e["box"][5] = x0 + inset, z0 + inset, x1 - inset, z1 - inset
     new["joints"]["head"]["at"] = [a * f for a, f in zip(base["joints"]["head"]["at"], factors)]
     new["joints"]["neck"]["at"][1] += out_of_shoulder(new) - out
+    start = neck_boxes(new)[0]
+    box, piece = start["box"], start.get("slice")
+    inside = new["joints"]["neck"]["at"][1] + box[4] - shells(new, "shoulder")[1]["box"][1]
+    longer = max(0, NECK_IN - inside)
+    if longer and piece:
+        piece[4] += (piece[4] - piece[1]) * longer / long(box)
+    box[4] += longer
+    return longer
 
 
 def check_base(base, legs, sizes):
@@ -329,9 +340,12 @@ def scale(base, legs, unwraps, sizes, head_gap, tail=None):
         restore_steps(new, base)
     if body != [1, 1, 1] or head != [1, 1, 1]:
         out = max(NECK_LEAST, NECK_OUT * sizes["body"][2] + head_gap)
-        set_neck(new, base, neck_factors(new, base, sizes["head"]), out)
+        longer = set_neck(new, base, neck_factors(new, base, sizes["head"]), out)
         neck = neck_boxes(new)[0]["box"]
         notes.append(f"neck: {out:.1f} from shoulder to head, {wide(neck):.1f} by {deep(neck):.1f} thick")
+        if longer:
+            notes.append(f"neck: its box at the shoulder is {longer:.1f} longer, to reach {NECK_IN} into it; the bones "
+                         "inside are not")
 
     leg_elements = [e for e in legs["elements"] if e["joint"] in leg_joints]
     for name, joint in legs["joints"].items():
@@ -414,6 +428,20 @@ def settle(new, base, legs, gore):
     return notes
 
 
+def head_turned_too_far(layout, height):
+    """A note if the hanging head turns more than a neck of this length allows. `height` is that of the head's back."""
+    if "hanging" not in layout["poses"]:
+        return []
+    neck, head = (layout["poses"]["hanging"]["turns"].get(joint, [0])[0] for joint in ("neck", "head"))
+    out = out_of_shoulder(layout)
+    from_neck, most = abs(90 + head), LONG_NECK_TURN if out >= LONG_NECK - SLACK else HEAD_TURN
+    corner = height / 2 * abs(math.sin(math.radians(90 + neck + head)))
+    if from_neck <= most and corner <= out:
+        return []
+    return [f"the neck and the head, hanging: turn them nearer to square. The head is {from_neck:g} degrees from "
+            f"square, {most} is the most; its corner needs {corner:.1f} of neck, and {out:.1f} are out"]
+
+
 def outside_limits(layout):
     """Sizes that STYLE.md doesn't allow. `preview_layout.py --check` finds the rest."""
     found = []
@@ -477,7 +505,7 @@ def scale_command(args):
     notes += settle(new, base, legs, gore)
     args.out.write_text(as_text(new))
     notes += [f"wrote {args.out}", "still to do by hand:", "the head, the throat and its blood: redraw them"]
-    print("\n".join(notes + outside_limits(new)))
+    print("\n".join(notes + head_turned_too_far(new, sizes["head"][1]) + outside_limits(new)))
 
 
 # Wounds
