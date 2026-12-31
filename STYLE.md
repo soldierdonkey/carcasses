@@ -243,7 +243,7 @@ Every layout names a meat palette with `"palette"`. All palettes have the same p
 | --- | --- | --- | --- |
 | `red` | cow, sheep, polar bear, deer, humanoids, hostiles other than zombies | dark maroon, (70, 13, 15) to (141, 45, 38) | done |
 | `pink` | pig, rabbit | dull pink, (112, 46, 46) to (183, 106, 98) | done |
-| `pale` | chicken, cod, pufferfish | | when the first is drawn |
+| `pale` | chicken, cod, pufferfish | pale flesh with yellowish fat, (152, 90, 82) to (217, 159, 143) | done |
 | `orange` | salmon | | when it is drawn |
 | `rotten` | zombies | | when it is drawn |
 

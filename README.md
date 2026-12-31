@@ -213,7 +213,7 @@ Everything is in pixels, 16 to a block. In the animal's own space, x points to i
 | --- | --- |
 | `texture`, `texture_size` | The mob's texture, and the size its coordinates are given in. The texture may depend on a [look](#drawing-looks) |
 | `looks`, `textures`, `tints` | Optional: the looks it draws, more textures and colours, see [Drawing looks](#drawing-looks) |
-| `palette` | The colour of the meat: `red` or `pink`. Required: without it, or with another name, the file is rejected |
+| `palette` | The colour of the meat: `red`, `pink` or `pale`. Required: without it, or with another name, the file is rejected |
 | `parts` | The parts that can be cut off. `skin` turns the hide into meat |
 | `unwraps` | `[u, v, width, height, depth]` of each box in the mob's texture, laid out as in vanilla |
 | `joints` | A tree: `at` in the space of the `parent` (optional) |
