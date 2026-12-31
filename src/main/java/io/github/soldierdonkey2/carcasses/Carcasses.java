@@ -1,6 +1,7 @@
 package io.github.soldierdonkey2.carcasses;
 
 import com.mojang.logging.LogUtils;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
@@ -8,6 +9,7 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.storage.loot.predicates.LootItemConditionType;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.AddReloadListenerEvent;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
@@ -35,6 +37,8 @@ public class Carcasses {
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, MOD_ID);
     private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
             DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, MOD_ID);
+    private static final DeferredRegister<LootItemConditionType> LOOT_CONDITIONS =
+            DeferredRegister.create(Registries.LOOT_CONDITION_TYPE, MOD_ID);
 
     /**
      * Its shape depends on the species, so it can't be worked out ahead. The game then no longer sees that the block is
@@ -48,12 +52,15 @@ public class Carcasses {
             () -> new CarcassItem(CARCASS.get(), new Item.Properties().stacksTo(16)));
     public static final RegistryObject<BlockEntityType<CarcassBlockEntity>> CARCASS_ENTITY = BLOCK_ENTITIES.register(
             "carcass", () -> BlockEntityType.Builder.of(CarcassBlockEntity::new, CARCASS.get()).build(null));
+    public static final RegistryObject<LootItemConditionType> LOOK_CONDITION = LOOT_CONDITIONS.register("look",
+            () -> new LootItemConditionType(new LookCondition.Serializer()));
 
     public Carcasses() {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         BLOCKS.register(bus);
         ITEMS.register(bus);
         BLOCK_ENTITIES.register(bus);
+        LOOT_CONDITIONS.register(bus);
         bus.addListener(Carcasses::addToTab);
         Network.register();
         MinecraftForge.EVENT_BUS.addListener(Carcasses::addReloadListeners);

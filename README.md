@@ -80,7 +80,7 @@ A look is something that differs between animals of one species, such as the coa
 | `default` | One of the names. Used when the animal has no such value or one without a name, which logs a warning once, and for a carcass that doesn't say | the file is rejected |
 | `part` | The look is forgotten once this part is gone | it is never forgotten |
 
-Looks and names use `a-z`, `0-9` and `_`.
+Looks and names use `a-z`, `0-9` and `_`. The [loot](#loot-by-look) can depend on them.
 
 `starts_without` is for a part that an animal can lose alive. For each part it has the `nbt` to read, and the `values` with which the part is already gone. A sheep with its wool as a part of its own:
 
@@ -103,6 +103,23 @@ Looks and names use `a-z`, `0-9` and `_`.
 - So don't rename a look or a name once worlds have carcasses with it.
 
 The tooltip names a look if the language file has `carcass.<namespace>.<path>.<look>.<name>`, such as `"carcass.example.sheep.wool.red": "Red wool"`.
+
+### Loot by look
+
+The loot table of a cut can ask for looks with the condition `carcasses:look`. All named looks must hold, and without a carcass it never does. Wool in the colour of the sheep, with one entry for each colour:
+
+```json
+{
+  "rolls": 1,
+  "entries": [
+    {"type": "minecraft:item", "name": "minecraft:white_wool", "conditions": [{"condition": "carcasses:look", "looks": {"wool": "white"}}]},
+    {"type": "minecraft:item", "name": "minecraft:red_wool", "conditions": [{"condition": "carcasses:look", "looks": {"wool": "red"}}]}
+  ],
+  "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 1, "max": 3}}]
+}
+```
+
+A name that the species doesn't have never holds, without an error. Vanilla's ways to read a block's data work too: `location_check` with `{Looks:{wool:"red"}}`, which misses carcasses without `Looks`, and `copy_nbt` from the `block_entity`.
 
 ### Effects
 
