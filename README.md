@@ -11,7 +11,7 @@ This is an early prototype with two animals. An adult cow or pig leaves a carcas
 1. Click it with an axe to bleed it. That takes 45 seconds for a cow and 35 for a pig, and only works while it hangs. Progress is saved.
 2. Cut it up, hanging or on the ground: the head with an axe, the skin with shears, then three cuts of meat with an axe. Each click gives loot, and Looting works.
 
-At any stage a carcass can be broken and gives itself back as it is. One taken down half-bled starts again. To get one with commands:
+At any stage a carcass can be broken and gives itself back as it is. One taken down half-bled has to bleed again from the start; what was cut off stays off. To get one with commands:
 
 ```
 /give @p carcasses:carcass
@@ -47,10 +47,13 @@ Everything is in datapack files, read again on `/reload`. To change one, put a f
 
 Each click with the right tool makes one cut. If several are possible, a random one is made.
 
+An animal with `bleeding` has to bleed out first, except for cuts with `before_bleeding`. Those can be made at any time their `after` parts are gone: lying or hanging, fresh, bleeding or bled out. Bleeding goes on meanwhile. If a tool could both start the bleeding and make such a cut, the click on a hanging carcass starts the bleeding, and the next one cuts. On the ground nothing bleeds, so it cuts at once.
+
 | Key of a cut | Meaning | When missing |
 | --- | --- | --- |
 | `parts` | The parts it takes, as named in the layout. Every part is in exactly one cut | the file is rejected |
 | `after` | Parts that must be gone first | none |
+| `before_bleeding` | `true`: it can also be made before the animal has bled out, such as shearing a sheep. If its `after` list needs a cut without it, the key does nothing and a warning is logged | `false` |
 | `tool_tags` | Item tags; a tool in any of them works | the file is rejected |
 | `loot_table` | Rolled once for the cut | the file is rejected |
 | `wound` | Where the blood sprays from, for `lying` and `hanging` | the middle of the hitbox |

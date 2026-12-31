@@ -38,18 +38,16 @@ final class Butchering {
         }
         CarcassPose pose = block.getValue(CarcassBlock.POSE);
         ItemStack tool = player.getItemInHand(hand);
-        if (!state.drained() && species.bleeding().isPresent()) {
-            if (pose != CarcassPose.HANGING || state.bleed() > 0 || !species.bleeding().get().isTool(tool)) {
-                return InteractionResult.PASS;
-            }
+        // Bleeding comes before a cut that the same tool could make: the cut is still there on the next click.
+        if (!state.drained() && state.bleed() == 0 && pose == CarcassPose.HANGING
+                && species.bleeding().filter(bleeding -> bleeding.isTool(tool)).isPresent()) {
             if (level instanceof ServerLevel server) {
                 carcass.setState(state.withBleed(1));
                 CarcassEffects.startBleeding(server, pos);
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
-        List<Species.Cut> cuts = species.possible(pose, state.removed()).stream().filter(cut -> cut.isTool(tool))
-                .toList();
+        List<Species.Cut> cuts = species.possible(pose, state).stream().filter(cut -> cut.isTool(tool)).toList();
         if (cuts.isEmpty()) {
             return InteractionResult.PASS;
         }

@@ -19,6 +19,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -26,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.Predicate;
 
 /**
@@ -46,9 +48,12 @@ public record Species(ResourceLocation id, Predicate<EntityType<?>> entity, Pred
         }
     }
 
-    /** One click: the parts it takes, what must be gone first, its tools, and the loot table rolled once. */
-    public record Cut(Set<String> parts, Set<String> after, List<TagKey<Item>> tools, ResourceLocation lootTable,
-            Map<CarcassPose, Vec3> wounds) {
+    /**
+     * One click: the parts it takes, what must be gone first, whether it needs no bleeding, its tools, and the loot
+     * table rolled once.
+     */
+    public record Cut(Set<String> parts, Set<String> after, boolean beforeBleeding, List<TagKey<Item>> tools,
+            ResourceLocation lootTable, Map<CarcassPose, Vec3> wounds) {
         boolean isPossible(Set<String> removed) {
             return !removed.containsAll(parts) && removed.containsAll(after);
         }
@@ -62,9 +67,11 @@ public record Species(ResourceLocation id, Predicate<EntityType<?>> entity, Pred
         return hitboxes.containsKey(CarcassPose.HANGING);
     }
 
-    /** The cuts possible on a carcass that is missing {@code removed}. */
-    List<Cut> possible(CarcassPose pose, Set<String> removed) {
-        return cuts.get(pose).stream().filter(cut -> cut.isPossible(removed)).toList();
+    /** The cuts possible on this carcass. Until it has bled out, only those that are allowed before. */
+    List<Cut> possible(CarcassPose pose, CarcassState state) {
+        boolean bled = state.drained() || bleeding.isEmpty();
+        return cuts.get(pose).stream().filter(cut -> (bled || cut.beforeBleeding()) && cut.isPossible(state.removed()))
+                .toList();
     }
 
     boolean isUsedUp(CarcassPose pose, Set<String> removed) {
@@ -98,10 +105,13 @@ public record Species(ResourceLocation id, Predicate<EntityType<?>> entity, Pred
             replaces.add(stack -> matches.test(stack.getItem()));
         }
         Map<CarcassPose, List<Cut>> cuts = cuts(json, middles);
+        Looks looks = Looks.parse(id, json, parts(cuts.get(CarcassPose.LYING)));
+        if (json.has("bleeding")) {
+            warnOfLateCuts(id, cuts.values(), looks.startsWithout().keySet());
+        }
         return new Species(id, match(id, BuiltInRegistries.ENTITY_TYPE, GsonHelper.getAsString(json, "entity")),
                 stack -> replaces.stream().anyMatch(item -> item.test(stack)), stackSize(id, json),
-                Map.copyOf(hitboxes), bleeding(json, middles.get(CarcassPose.HANGING)), cuts,
-                Looks.parse(id, json, parts(cuts.get(CarcassPose.LYING))));
+                Map.copyOf(hitboxes), bleeding(json, middles.get(CarcassPose.HANGING)), cuts, looks);
     }
 
     private static int stackSize(ResourceLocation id, JsonObject json) {
@@ -150,7 +160,8 @@ public record Species(ResourceLocation id, Predicate<EntityType<?>> entity, Pred
                 wounds.put(pose, point(wound, pose.getSerializedName(), middles.get(pose)));
             }
             cuts.add(new Cut(strings(GsonHelper.getAsJsonArray(cut, "parts")),
-                    strings(GsonHelper.getAsJsonArray(cut, "after", new JsonArray())), toolTags(cut),
+                    strings(GsonHelper.getAsJsonArray(cut, "after", new JsonArray())),
+                    flag(cut, "before_bleeding", false), toolTags(cut),
                     new ResourceLocation(GsonHelper.getAsString(cut, "loot_table")), Map.copyOf(wounds)));
         }
         check(key, cuts);
@@ -180,7 +191,14 @@ public record Species(ResourceLocation id, Predicate<EntityType<?>> entity, Pred
                 }
             }
         }
-        Set<String> removed = new HashSet<>();
+        if (!reach(cuts, Set.of()).equals(known)) {
+            throw new JsonParseException(key + ": the after lists never let every part be cut");
+        }
+    }
+
+    /** What is gone in the end if only these cuts are made, on a carcass that starts without {@code gone}. */
+    private static Set<String> reach(List<Cut> cuts, Set<String> gone) {
+        Set<String> removed = new HashSet<>(gone);
         boolean progress = true;
         while (progress) {
             progress = false;
@@ -191,8 +209,20 @@ public record Species(ResourceLocation id, Predicate<EntityType<?>> entity, Pred
                 }
             }
         }
-        if (!removed.equals(known)) {
-            throw new JsonParseException(key + ": the after lists never let every part be cut");
+        return removed;
+    }
+
+    /** {@code before_bleeding} does nothing if the cut waits for one that isn't allowed then. */
+    private static void warnOfLateCuts(ResourceLocation id, Collection<List<Cut>> lists, Set<String> lostAlive) {
+        for (List<Cut> cuts : Set.copyOf(lists)) {
+            List<Cut> early = cuts.stream().filter(Cut::beforeBleeding).toList();
+            Set<String> gone = reach(early, lostAlive);
+            for (Cut cut : early) {
+                if (!gone.containsAll(cut.after())) {
+                    Carcasses.LOGGER.warn("[Carcasses] {}: {} can't be cut before bleeding, as its after list needs a "
+                            + "cut without before_bleeding", id, String.join("+", new TreeSet<>(cut.parts())));
+                }
+            }
         }
     }
 
@@ -214,6 +244,17 @@ public record Species(ResourceLocation id, Predicate<EntityType<?>> entity, Pred
             tags.add(TagKey.create(Registries.ITEM, new ResourceLocation(GsonHelper.convertToString(tag, "tag"))));
         }
         return List.copyOf(tags);
+    }
+
+    /** Checked, as the game reads "yes" and 1 as false. */
+    static boolean flag(JsonObject json, String key, boolean fallback) {
+        if (!json.has(key)) {
+            return fallback;
+        }
+        if (!GsonHelper.isBooleanValue(json, key)) {
+            throw new JsonParseException(key + " must be true or false, not " + json.get(key));
+        }
+        return json.get(key).getAsBoolean();
     }
 
     private static Vec3 point(JsonObject json, String key, Vec3 fallback) {
