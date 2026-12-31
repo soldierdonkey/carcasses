@@ -31,6 +31,12 @@ final class CarcassMesh {
 
     /** What must hold for a quad to be drawn. A null {@code drained} means either; bleeding counts as drained. */
     record When(Set<String> present, Set<String> gone, Boolean drained, List<LayoutLook.Test> looks) {
+        /** Whether the whole, fresh animal shows it, with the first name of every look. */
+        boolean holdsForWhole() {
+            return gone.isEmpty() && !Boolean.TRUE.equals(drained)
+                    && looks.stream().allMatch(LayoutLook.Test::holdsForFirst);
+        }
+
         boolean holds(CarcassState state) {
             if (drained != null && drained != (state.drained() || state.bleed() > 0)) {
                 return false;
@@ -113,7 +119,7 @@ final class CarcassMesh {
         int quads = 0;
         for (Layer layer : layers) {
             for (Group group : layer.groups) {
-                quads += group.when.holds(CarcassState.DEFAULT) ? group.vertices.length / 32 : 0;
+                quads += group.when.holdsForWhole() ? group.vertices.length / 32 : 0;
             }
         }
         return String.format(Locale.ROOT, "%d quads, [%.1f %.1f %.1f] to [%.1f %.1f %.1f]", quads, bounds.minX * 16,
@@ -144,7 +150,7 @@ final class CarcassMesh {
                 float[] vertex = {x, y, z, us[i] / paint.size[0], vs[i] / paint.size[1], -normal.x, -normal.y,
                         normal.z};
                 System.arraycopy(vertex, 0, vertices, 8 * i, 8);
-                if (when.holds(CarcassState.DEFAULT)) {
+                if (when.holdsForWhole()) {
                     AABB point = new AABB(x, y, z, x, y, z);
                     bounds = bounds == null ? point : bounds.minmax(point);
                 }

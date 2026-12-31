@@ -24,6 +24,11 @@ record LayoutLook(String name, List<String> names) {
 
     /** Holds for one name of a look, or with {@code not} for every other. */
     record Test(LayoutLook look, String name, boolean not) {
+        /** Whether it holds for the look that is drawn first. */
+        boolean holdsForFirst() {
+            return look.names.get(0).equals(name) != not;
+        }
+
         boolean holds(CarcassState state) {
             return look.of(state).equals(name) != not;
         }
