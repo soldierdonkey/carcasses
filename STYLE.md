@@ -329,7 +329,7 @@ Measured:
 - [ ] Hanging, the highest point is between 23 and 24.
 - [ ] No body box is longer than 13, no section shorter than 4 and no leg piece shorter than 3, unless it is all of it. On a [small body](#small-bodies): 3 and 2.
 - [ ] Each section has two shells with a step of 1 to 1.7, or its body is narrower than 6.
-- [ ] The neck is within 0.5 of every rule [above](#the-neck): how far out the head is, both boxes, and the turn of the head.
+- [ ] The neck is within 0.5 of every rule [above](#the-neck): how far out the head is, both boxes (on a small body, its one box), and the turn of the head.
 - [ ] Any two legs differ by at least 15 degrees in total, and every leg is bent.
 - [ ] Every tile is from `gore.json`, and the palette is the one in the table.
 - [ ] `fit_layout.py wounds --check` finds nothing.
@@ -361,7 +361,7 @@ Approved with these. Don't copy them:
 
 ## Bodies unlike the cow
 
-**Provisional**, except [small bodies](#small-bodies), which the rabbit has tested. Nobody has drawn one of the others yet. Whoever draws the first of a kind corrects its rules here. Box sizes, steps, palettes, gore tiles, the dead face, "slack" and the checklist are the same for every body and stay as they are.
+**Provisional**, except [small bodies](#small-bodies), which the rabbit has tested. Nobody has drawn one of the others yet. Whoever draws the first of a kind corrects its rules here. Box sizes, steps, palettes, gore tiles, the dead face, "slack" and the checklist are the same for every body and stay as they are, except where small bodies say otherwise.
 
 ### Small bodies
 
