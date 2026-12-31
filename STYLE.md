@@ -1,0 +1,321 @@
+# Style guide for carcass models
+
+How to draw a species so that it looks like the others. The model is the approved cow, [`cow.json`](src/main/resources/assets/carcasses/carcasses/cow.json); every number here is measured from it. The file format is in the [README](README.md#drawing-carcasses).
+
+Units are pixels, 16 to a block. In the animal's own space x points to its left, y from neck to tail and z from belly to back. `lying` and `hanging` are the two poses. "Side" means the length of a box along one axis.
+
+**If you only read one section:** [Working method](#working-method), then the [checklist](#checklist).
+
+| Lying | Hanging |
+| --- | --- |
+| ![The cow lying, at all six stages](docs/style/good_lying.png) | ![The cow hanging, at all six stages](docs/style/good_hanging.png) |
+
+## What makes it look right
+
+1. **It is slack.** Nothing is straight, no two legs are alike, and the head falls where gravity takes it.
+2. **It is made of many plain boxes**, as big as the cow's on every species. A small animal has fewer boxes, not smaller ones.
+3. **The hide is the mob's own texture**, one texel per pixel. We add only what a dead animal has: shut eyes, tongue, wound, rope.
+4. **The inside is shown, not hinted at:** meat with a fat cap, a dark hollow, bone, and meat left on the bone.
+5. **Three steps of brightness** carry the gore: pale fat and bone, mid meat, near-black hollow.
+
+## Body
+
+### Box sizes
+
+| What | Cow | Rule for every species |
+| --- | --- | --- |
+| Main boxes of the body | sides of 6 to 12 | none longer than 13 |
+| Length of a body section (shoulder, middle, rump) | 6.4 to 7.1, overlapping its neighbours by 1 to 1.5 | 4 to 7. Shorter than 4: merge it with its neighbour |
+| Length of a piece of a leg | 3 to 6.2 | 3 to 6. Shorter than 3: merge it |
+| Step between the two shells of a section, on each side | 1.3 to 1.6 | 1 to 1.6 |
+| Step between a section and the next | 0.2 to 0.5 | 0.2 to 0.5, never 0 |
+| Step between pieces of a leg, on each side | 0.3 to 0.6 | 0.3 to 0.6, never 0 |
+| Thinnest side of a hide box | 0.8 | 0.8 |
+| Thinnest side of a bone | 0.6 | 0.6 |
+| Loose flesh | sides of 0.6 to 3.5; on a cut face it may stand out only 0.3 | the same |
+| Sheets lying on something: cut faces, meat between ribs | 0.1 | the same |
+
+Below these, detail turns into noise at a few blocks' distance. A step of 0 makes two faces share a plane, and they flicker.
+
+### How the body is split
+
+Each body section is **two crossed boxes**: a wide flat one and a narrow deep one. Together they give an eight-sided cross-section instead of a brick. For the cow's middle:
+
+```
+wide:    12.4 across, 7.3 deep          narrow:   9.6 across, 10.5 deep
+```
+
+Then small pieces break the outline, only with the hide on: a ridge along the spine (0.8 to 1.2 thick, 2.4 to 4.6 wide), two hip bones, and a sagging belly (0.9). The belly is off centre by 0.5.
+
+A leg is **four boxes on two joints**: thigh 4.6 to 5.2 wide, then 3.8 to 4, a thin shank of 3.2, and a hoof of 3.8. It is thick, thinner, thinnest, then wider again. The knee is 6.5 below the hip.
+
+The neck is two boxes, 7.8 and 6.4 wide, and always there, even if the living mob has none: it holds the throat wound and the cut face.
+
+![One box a section looks like a toy](docs/style/bad_crude.png)
+
+### Proportions
+
+Take the sizes from the living mob: the body, head and legs of its vanilla model, which are also the `unwraps`. Then:
+
+- Body width and depth: the mob's own, up to 0.5 more at the widest section and up to 0.6 less at the shoulder.
+- Body length: the three sections together are about as long as the mob's body (the cow: 18 and 18), and the neck adds about 5.
+- Legs: the mob's length (12), with the thigh up to 1.2 wider than the texture's leg.
+- Head: the mob's own size, cut in two at three quarters of its height, to make a jaw.
+- A tail if a real animal has one, even if the living mob lacks it. It hangs loose on two joints and is 1.2 to 1.6 thick.
+
+### Painting it with the hide
+
+- `slice` picks the piece of the texture that would be there on the living animal. A piece's slice is about as large as the piece, within 1 texel on the body and 1.5 on the legs, so texels stay nearly square. Neighbours' slices meet or overlap: the cow's sections take y 0.3 to 7, 5.8 to 12.2 and 11 to 17.6.
+- Give every piece of a leg its `ends`: a patch of plain hide from the front of the leg. Without it, each joint shows the sole of the hoof as a dark band.
+- Something the texture has its own unwrap for (horn, udder, snout, ears) is a box of its own.
+- Leave out (`omit`) the faces buried in the next section.
+
+![Dark bands at the joints without `ends`](docs/style/bad_ends.png)
+
+## Poses
+
+### Lying
+
+It lies on its right side, with its back away from the viewer and its legs towards them.
+
+| Joint | Cow, degrees (x, y, z) | What it does |
+| --- | --- | --- |
+| root | 8, 5, -90 | Rolls the body 8 towards its belly and twists it 5, so it doesn't lie square on the grid |
+| shoulder, rump | 10 and -13 (x) | The spine curves: about 23 from end to end |
+| neck | -20, 0, -15 | Droops to the floor |
+| head | -78, 0, 16 | Rests on its side, face forward |
+| jaw | 16 (x) | Hangs open |
+| tongue | 10, 38, 0 | Falls out sideways, towards the floor |
+| legs on the floor | -76 and -92 (x), -4 (y) | Straight out from the belly, flat |
+| upper legs | -108 and -66 (x), 30 (y) | Fall forward and down across the lower ones. The 30 is the sag |
+| knees | 12, 24, -8, -22 (x) | Every knee is bent, and each by another amount |
+
+- **No two legs alike:** the turns of any two differ by at least 15 in total.
+- **Weight on the floor:** the body and the lower legs touch it, sinking in by up to 0.5. The head is within 1 of it, the upper hooves too. Only the upper knees are in the air (3).
+- It may overhang its block. The body's middle stays near the centre of the block.
+
+![Stiff legs and a straight back look like a toppled statue](docs/style/bad_stiff.png)
+
+### Hanging
+
+Head down from the hind legs, belly to the viewer.
+
+| Joint | Cow, degrees (x, y, z) | What it does |
+| --- | --- | --- |
+| root | 0, 0, 180 | Upside down |
+| shoulder, rump | 4 and -3 (x) | Its weight pulls the spine almost straight |
+| neck, head | 6, 0, 5 and -56, 6, 7 | The head hangs, tilted and slightly turned |
+| jaw | 20 (x) | Open wider than when lying |
+| hind legs | -12 and 12 (z) | Lean together, so the hooves meet at the hook |
+| hocks | -9, 0, 5 and -4, 0, -5 | Turn back, so the hooves are upright |
+| forelegs | -150, 5, -13 and -163, -3, 14 | Fall past the head and spread, one 13 more than the other |
+| tail | 163 (x) | Falls down the back |
+
+- The rope is one box around each shank, just under the hoof: 4.4 wide on a shank of 3.2, 1 high. Only with `"when": ["hanging", ...]`.
+- **The hooves are at the hook:** the highest point is 23.6 above the bottom of the block, whatever the size of the animal. Move `root` to get there.
+- The lowest point is above -16, so it fits in two blocks.
+- `shifts` move the hind legs (cow: 1.2 towards the tail, 3 towards the back) from where they are when lying to under the rump.
+
+## The dead face
+
+These are drawn over the mob's texture, because a texture may have open eyes there, or none.
+
+| Piece | How |
+| --- | --- |
+| Eyelid | A box painted with plain hide, standing out 0.35 in front and 0.15 at the side, over the upper half of the eye |
+| Eye | Tile `eye`, stretched, 1.4 high, just under and behind the lid: a dull white slit with no pupil. Mirrored |
+| Mouth | The jaw is a box of its own, slightly narrower than the head. Tile `hollow` on both sides of the gap |
+| Tongue | Tile `tongue`, 2.4 wide, 0.7 thick, 5.1 long, off centre, sticking out about 2 |
+| Muzzle | Tile `muzzle` if the texture has no nose of its own that every resource pack keeps. Otherwise a box with the texture's snout |
+
+Lids, eyes and nose stand out from the head by 0.1 to 0.6, each by another amount.
+
+## Wounds and blood
+
+- **A fresh animal has no wound.** How it died doesn't show.
+- **Drained:** one deep cut across the throat, on the belly side of the neck. A dark slot (`hollow`) 1.6 high, almost as wide as the neck and 3 deep, and four or five ragged lips around it: `flesh` and `blood`, 0.4 to 1 high, uneven, standing out 0.1 to 0.3.
+- **Dried blood runs towards the head:** `dried_blood` on the neck below the cut and on the jaw, on two or three faces only. Its runs start at the top of the tile.
+- Nowhere else: no blood on the hide, the legs or the floor.
+
+## Gore
+
+All gore comes from [`gore.png`](src/main/resources/assets/carcasses/textures/entity/gore.png). Don't add a texture for one species. The tiles are in `gore.json`:
+
+| Tile or unwrap | Where |
+| --- | --- |
+| `skinned_body` | The body and neck without hide. An unwrapped animal: use it as `meat` on the same boxes as the hide |
+| `skinned_leg` | The same for legs. Hooves have no `meat`, so they keep their hide |
+| `fat_cap` | Only the thick fat again, just above the back (`omit` all other faces, `repeat` twice, 0.17 apart), so that its edge has depth |
+| `cut_torso` | Where the body is cut across, one on each side of a cut. `stretch`, and `omit` the four thin sides |
+| `cavity` | A box sunk into the body behind a `cut_torso`, seen through its hole. 3 to 4 deep |
+| `cut_neck` | Where the head came off, on the neck, and on the back of the head |
+| `cut_limb` | Where a leg came off. Often another place in each pose |
+| `rib` | A rib along its length, as a `path` |
+| `bone` | Spine, breastbone, neck, tail |
+| `rib_meat`, `rib_scraps` | Meat left between the ribs, more on one side and less on the other |
+| `flesh` | Loose lumps on bone and wounds, and what is under them |
+| `hollow` | Mouth and throat |
+| `blood`, `dried_blood` | The throat only |
+| `fat` | Not used by the cow |
+| `muzzle`, `tongue`, `eye` | The face |
+| `rope` | Hanging |
+
+`skinned_body` and `skinned_leg` are painted 12 x 18 x 10 and 4 x 12 x 4. With `hide`, the slice is scaled to them, so the same painting fits any four-legged body. **Without `hide`, as for `fat_cap`, the slice is in the painting's own units**: for a body of another length keep the cow's slices and change only the boxes.
+
+![One tile everywhere has no anatomy](docs/style/bad_tiled.png)
+
+### How each stage must read
+
+| Stage | In one look | Needs |
+| --- | --- | --- |
+| Fresh | A dead animal, whole | Slack pose, dead face |
+| Drained | The same, throat slit | Wound, dried blood |
+| Head off | A severed neck, not a lid | `cut_neck`, a stub of bone 0.8 out, two or three lumps of flesh 0.3 to 0.6 out |
+| Skinned | Meat of the same animal, slimmer | `inset` 0.3 to 0.4 on body and legs, 0.2 at the end of the neck. Back pale with fat, flanks dark, white tendon above the hooves. Udder, tail and the small outline pieces are gone; a stump of tail stays |
+| Cut 1 | The front is a rib cage, open at the neck, with a hollow body behind it | Ribs, spine, breastbone, scraps, `cut_torso`, `cavity` |
+| Cut 2 | A whole rib cage, tied to the rump | The same for the middle |
+
+The skeleton stays until the last cut, so it belongs to no `part` and shows with `"when": ["!shoulder"]` and so on. Any set of parts can be missing: check each part gone alone, too.
+
+### The rib cage
+
+- Ribs are bars of 0.6 by 0.7 to 0.95, 1.65 apart, with 4 to 6 points, `mirror`. The cow has 4 pairs at the shoulder and 3 in the middle.
+- Each rib leaves the spine, rises a little, bends round the side and slants back towards the belly. The front ones are narrow (3.4 from the middle) and reach the breastbone; the back ones are wide (5) and the last end free.
+- They are about 1 inside the meat, so nothing pokes through the skinned body.
+- The spine is a row of blocks (2.1 by 1.2 by 1.9) with a gap of 0.4, `flesh` showing between them, and a spike on each. The breastbone is three uneven blocks.
+- 5 to 8 lumps of `flesh` a section, uneven, on the spine and breastbone.
+
+![Without a hollow, cut faces and scraps, it is a shell](docs/style/bad_bare.png)
+
+## Colours and palettes
+
+Every layout names a meat palette with `"palette"`. All palettes have the same painted shapes.
+
+| Palette | Species | Meat | State |
+| --- | --- | --- | --- |
+| `red` | cow, sheep, polar bear, deer, humanoids, hostiles other than zombies | dark maroon, (70, 13, 15) to (141, 45, 38) | done |
+| `pink` | pig, rabbit | dull pink, (112, 46, 46) to (183, 106, 98) | done |
+| `pale` | chicken, cod, pufferfish | | when the first is drawn |
+| `orange` | salmon | | when it is drawn |
+| `rotten` | zombies | | when it is drawn |
+
+A palette changes the meat, its dark seams, the thin fat and, slightly, the thick fat. Bone, blood, the hollow, tendon, rope and the face are the same for all.
+
+**To make one:** add an entry at the end of `PALETTES` in [`gen_gore_textures.py`](tools/gen_gore_textures.py), run the script, and preview the cow in it (copy `cow.json`, change the key). Then add its name to the table above and in the README. Rules:
+
+- The same number of colours in each list as in `red`, dark to light.
+- Muted: no colour brighter or purer than raw meat in dull light. The darkest and lightest meat are about 70 apart in their strongest channel.
+- `SEAM` is clearly darker than the darkest `MEAT`, and `THIN_FAT` lies between the lightest `MEAT` and the darkest `FAT` in brightness.
+- `FAT` stays within about 25 of `red`'s in each channel. If the meat is so pale that fat no longer stands out from it, darken the meat, not the fat.
+- Hollow, meat and fat must still be three clear steps.
+
+## Working method
+
+1. **Collect the numbers.** The mob's vanilla texture and model: the size and texture position of each box. They become `unwraps`. Never open or copy models of other mods, and copy no texture into this repo.
+2. **Copy `cow.json`**, set `texture`, `texture_size`, `palette` and `unwraps`. Keep the names of parts and joints.
+3. **Scale it with a script**: one factor each for the width, length and depth of the body, and one set for the legs. Scale joints and boxes, but then put these back to the cow's numbers: thickness of ribs, bones, loose flesh, ridges, rope, wound lips, and all steps between boxes. Slices with `hide` scale by the size of the unwraps.
+4. **Merge what got too small**, in the order [below](#small-bodies).
+5. **Redraw the head by hand.** It never scales.
+6. **Fix the poses.** Keep the cow's turns to begin with. Move `root` until the body lies on the floor and the hooves reach 23.6. Then turn the legs until they rest on the floor, as shorter legs do it sooner.
+7. **Preview** after each change, at all stages:
+
+   ```
+   python3 tools/preview_layout.py mob.png sheet.png --layout pig.json --floor --check
+   ```
+
+   `mob.png` is the mob's texture from your own game. Preview with vanilla's and, if you have one, with a resource pack's: what fits only one of them is wrong.
+8. **Look at the pictures**, large. Fix, and repeat. Expect several rounds.
+9. **Look at it in the game**, beside the cow.
+
+### Pictures to make
+
+| Picture | Options |
+| --- | --- |
+| All stages, five views | none (the default sheet) |
+| Close up, from the front, the head and behind | `--size 900 --stages 1,3 --views lying:150:-20,lying:20:-35,lying:100:-10` |
+| Hanging, front and back | `--size 900 --stages 1,5 --views hanging:200:0,hanging:0:0` |
+| Each part gone alone | `--stages head,right_foreleg,left_foreleg,shoulder,middle,right_hindleg,left_hindleg,rump`, and the same with `skin+` before each |
+| The same views of the cow | to compare |
+
+The pictures in this guide are made by [`gen_style_pictures.py`](tools/gen_style_pictures.py) with a plain cow texture of our own. Pictures made with a mob's real texture stay out of the repo.
+
+## Checklist
+
+For the reviewer. Every line is a yes or no; one no fails it.
+
+Measured:
+
+- [ ] `--check` finds nothing: no faces in one plane, nothing too thin, the lying one on the floor, the hanging one within -16 to 24.
+- [ ] Hanging, the highest point is between 23 and 24.
+- [ ] No body box is longer than 13, no section shorter than 4 and no leg piece shorter than 3, unless it is all of it.
+- [ ] Each section has two shells with a step of 1 to 1.6, or its body is narrower than 6.
+- [ ] Any two legs differ by at least 15 degrees in total, and every leg is bent.
+- [ ] Every tile is from `gore.json`, and the palette is the one in the table.
+
+Looked at:
+
+- [ ] Fresh, it reads as dead, not asleep and not standing, in both poses and from every side.
+- [ ] You can tell which animal it is with the hide on, and still by its shape without it.
+- [ ] Beside the cow, boxes, texels and ribs look equally large.
+- [ ] No dark bands at the joints, no gaps you can see through, no pieces in the air.
+- [ ] Eyes shut or dull, with every texture you tried.
+- [ ] No wound when fresh. One cut at the throat when drained.
+- [ ] Every cut shows meat, fat, bone and a hollow. No flat lids, no empty shells.
+- [ ] Skinned, fat is on the back and the flanks are dark; nothing of the hide is left but the hooves.
+- [ ] Each part gone alone leaves no hole and no floating piece.
+
+## Faults of the cow
+
+Approved with these. Don't copy them:
+
+- **Two udders:** vanilla's body texture has the udder painted on the belly too, so a pink rim shows around the udder box. Take the belly's slice from somewhere without such marks.
+- **A dotted line around the severed neck:** the `cut_neck` boxes keep their thin sides, which squeeze the whole tile into 0.1. `omit` the four thin sides, as `cut_torso` does.
+- **Dark slits beside the belly and the spine:** the small outline pieces stand almost flush with the shell behind them, and their ends show as lines. Sink them in at the ends, or give them the same length as the section.
+- **The tail's stump looks detached** when skinned, as only a corner touches the rump. Sink it in by at least 1.
+
+## Bodies unlike the cow
+
+**Provisional.** Nobody has drawn one of these yet. Whoever draws the first of a kind corrects its rules here. Box sizes, steps, palettes, gore tiles, the dead face, "slack" and the checklist are the same for every body and stay as they are.
+
+### Small bodies
+
+Same box size, so fewer pieces. For anything that falls below the sizes [above](#box-sizes), go down this list until it fits:
+
+1. **Merge** the pieces of a leg: four boxes, then three, then two (one on each joint).
+2. **Drop** hip bones, belly and spine ridge.
+3. **Merge** body sections, but each `part` that can be cut off keeps at least one box. A species may have fewer parts and cuts than the cow.
+4. **Merge** the two shells into one box where the body is narrower than 6.
+5. **Drop** ribs from the back, then every other loose lump of flesh. The gap between ribs stays about 1.65: a small animal has few ribs, not thin ones.
+6. **Paint on** what is left: rely on the mob's texture for a detail that would need a box thinner than 0.8.
+
+Never drop: a bend in every leg and in the neck, the dead face, one cut face with its hollow for every cut, at least two pairs of ribs, the rope.
+
+### Birds
+
+- Two legs: vanilla's are flat, so give them 1 of thickness. The foot is a box of its own. Hanging, both are tied, with the head down.
+- Wings are limbs of two boxes, 1 thick, on a shoulder and one more joint. Lying, one is under the body and the other falls open. Hanging, both hang half open, one more than the other.
+- The neck is long and limp: two joints. The beak is slightly open; comb and wattle are boxes if the texture has them.
+- `skin` means plucked and skinned. Use `skinned_body`. The breast is the thick part, so the keel of the breastbone shows in the cut stages.
+
+### Fish
+
+- Lying only, no wound, no draining: the stages are whole, head off, skinned or gutted, and cut.
+- One or two body sections with two shells, if at least 6 across. Fins and tail fin are boxes 0.8 thick, not flat planes.
+- Slack is a curved spine: head and tail turned 8 to 15, the tail fin lying on the floor. The mouth is open and the eye dull but open, as fish have no lids.
+- Ribs are too fine for boxes: show the spine with short spikes, and paint nothing else.
+
+### Humanoids
+
+- The arms are the forelegs and the legs the hind legs, so the parts and joints keep their meaning, but call them arms and legs. Two boxes a limb on each side of the joint, as for the cow. A neck of 2 to 3 joins head and body.
+- Lying on the back or the side, never flat with the limbs along the body: one knee up, one arm away from the body, the head to one side.
+- Hanging by the ankles, as the cow. It is taller than the cow: the arms hang past the head and must stay above -16, or the species needs more room.
+- The body is only 4 deep, too little for two crossed shells of the usual step. Use a wide shell and one that is 0.5 to 1 deeper at the chest.
+- `skinned_body` has the proportions of an animal. A body whose front is the wide side needs its own painting in `gen_gore_textures.py`.
+- An outer texture layer (hat, jacket) is a second box 0.25 to 0.5 outside the first.
+
+### Spiders
+
+- No red meat: a shell, a dark hollow and a little pale flesh. It needs its own palette or painting; settle that with whoever maintains this guide first.
+- The legs are 2 thick and curl inwards under the body when dead, which matters more than any other detail. Two joints a leg, each of the eight turned differently.
+- Lying on its back or tilted. Hanging from the abdomen or the hind pair, if at all.
+- Several eyes, dull, no lids. No fur or fat cap.

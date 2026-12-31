@@ -93,7 +93,7 @@ The reobfuscated jar is written to `build/libs/`. In a checkout at `mod-src/carc
 
 ### Drawing carcasses
 
-A carcass is drawn from a layout file in a resource pack, `assets/<namespace>/carcasses/<path>.json` for the species `<namespace>:<path>`. Press F3+T to reload it. `cow.json` is the example to copy.
+A carcass is drawn from a layout file in a resource pack, `assets/<namespace>/carcasses/<path>.json` for the species `<namespace>:<path>`. Press F3+T to reload it. `cow.json` is the example to copy, and the [style guide](STYLE.md) says how a species has to look.
 
 Everything is in pixels, 16 to a block. In the animal's own space, x points to its left, y along the spine from neck to tail and z from belly to back. A pose puts that in the block: the origin is the bottom centre, x and y are flipped (so y points down), and -z is the side the carcass faces.
 
