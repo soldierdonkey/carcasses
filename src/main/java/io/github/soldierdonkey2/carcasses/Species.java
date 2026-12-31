@@ -29,13 +29,13 @@ import java.util.Set;
 import java.util.function.Predicate;
 
 /**
- * What the data file of a species says: which animal leaves the carcass, what it replaces, and how it is hung, bled
- * and cut up. The format is in the README. Points are in pixels from the bottom centre of the block, for a carcass
- * facing north.
+ * What the data file of a species says: which animal leaves the carcass, what it replaces, how it is hung, bled
+ * and cut up, and how one animal can look different from the next. The format is in the README. Points are in pixels
+ * from the bottom centre of the block, for a carcass facing north.
  */
 public record Species(ResourceLocation id, Predicate<EntityType<?>> entity, Predicate<ItemStack> replaces,
         int stackSize, Map<CarcassPose, VoxelShape> hitboxes, Optional<Bleeding> bleeding,
-        Map<CarcassPose, List<Cut>> cuts) {
+        Map<CarcassPose, List<Cut>> cuts, Looks looks) {
     public static final int MIN_STACK = 8;
     public static final int MAX_STACK = 16;
 
@@ -97,9 +97,11 @@ public record Species(ResourceLocation id, Predicate<EntityType<?>> entity, Pred
             Predicate<Item> matches = match(id, BuiltInRegistries.ITEM, GsonHelper.convertToString(item, "item"));
             replaces.add(stack -> matches.test(stack.getItem()));
         }
+        Map<CarcassPose, List<Cut>> cuts = cuts(json, middles);
         return new Species(id, match(id, BuiltInRegistries.ENTITY_TYPE, GsonHelper.getAsString(json, "entity")),
                 stack -> replaces.stream().anyMatch(item -> item.test(stack)), stackSize(id, json),
-                Map.copyOf(hitboxes), bleeding(json, middles.get(CarcassPose.HANGING)), cuts(json, middles));
+                Map.copyOf(hitboxes), bleeding(json, middles.get(CarcassPose.HANGING)), cuts,
+                Looks.parse(id, json, parts(cuts.get(CarcassPose.LYING))));
     }
 
     private static int stackSize(ResourceLocation id, JsonObject json) {

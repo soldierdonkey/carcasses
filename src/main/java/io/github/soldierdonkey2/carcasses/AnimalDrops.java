@@ -36,7 +36,7 @@ final class AnimalDrops {
         }
         event.getDrops().removeIf(drop -> species.replaces().test(drop.getItem()));
         ItemEntity carcass = new ItemEntity(level, animal.getX(), animal.getY(), animal.getZ(),
-                CarcassState.fresh(species.id()).toItem());
+                species.looks().fresh(animal).toItem());
         carcass.setDefaultPickUpDelay();
         event.getDrops().add(carcass);
     }

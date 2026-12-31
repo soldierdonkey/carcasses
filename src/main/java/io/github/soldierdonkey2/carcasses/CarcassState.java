@@ -10,40 +10,49 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
+import java.util.Map;
 import java.util.Set;
 
 /**
  * What is saved on a carcass, in the world and as an item: the species, whether it has bled out, for how many ticks it
- * has been bleeding, and the parts already gone. A missing key means "not started". Part names nobody knows are kept,
- * so data from a newer version survives.
+ * has been bleeding, the parts already gone, and the name of each look of this animal. A missing key means "not
+ * started", and for a look its default. Parts and looks nobody knows are kept, so data from a newer version survives.
  */
-public record CarcassState(ResourceLocation species, boolean drained, int bleed, Set<String> removed) {
+public record CarcassState(ResourceLocation species, boolean drained, int bleed, Set<String> removed,
+        Map<String, String> looks) {
     public static final CarcassState DEFAULT = fresh(new ResourceLocation(Carcasses.MOD_ID, "cow"));
 
     private static final String SPECIES = "Species";
     private static final String DRAINED = "Drained";
     private static final String BLEED = "Bleed";
     private static final String REMOVED = "Removed";
+    private static final String LOOKS = "Looks";
 
     public CarcassState {
         removed = Collections.unmodifiableSet(new LinkedHashSet<>(removed));
+        looks = Map.copyOf(looks);
     }
 
     public static CarcassState fresh(ResourceLocation species) {
-        return new CarcassState(species, false, 0, Set.of());
+        return new CarcassState(species, false, 0, Set.of(), Map.of());
     }
 
     public CarcassState withBleed(int ticks) {
-        return new CarcassState(species, drained, ticks, removed);
+        return new CarcassState(species, drained, ticks, removed, looks);
     }
 
     public CarcassState withDrained() {
-        return new CarcassState(species, true, 0, removed);
+        return new CarcassState(species, true, 0, removed, looks);
     }
 
     public CarcassState withRemoved(Collection<String> parts) {
-        return new CarcassState(species, drained, bleed, new LinkedHashSet<>(parts));
+        return new CarcassState(species, drained, bleed, new LinkedHashSet<>(parts), looks);
+    }
+
+    public CarcassState withLooks(Map<String, String> names) {
+        return new CarcassState(species, drained, bleed, removed, names);
     }
 
     public static CarcassState read(CompoundTag tag) {
@@ -52,8 +61,15 @@ public record CarcassState(ResourceLocation species, boolean drained, int bleed,
         for (int i = 0; i < list.size(); i++) {
             removed.add(list.getString(i));
         }
+        Map<String, String> looks = new HashMap<>();
+        CompoundTag names = tag.getCompound(LOOKS);
+        for (String look : names.getAllKeys()) {
+            if (names.contains(look, Tag.TAG_STRING)) {
+                looks.put(look, names.getString(look));
+            }
+        }
         return new CarcassState(species(tag), tag.getBoolean(DRAINED),
-                Math.max(0, tag.getInt(BLEED)), removed);
+                Math.max(0, tag.getInt(BLEED)), removed, looks);
     }
 
     /** Only the species in saved data. */
@@ -85,15 +101,22 @@ public record CarcassState(ResourceLocation species, boolean drained, int bleed,
             removed.stream().sorted().forEach(part -> list.add(StringTag.valueOf(part)));
             tag.put(REMOVED, list);
         }
+        if (!looks.isEmpty()) {
+            CompoundTag names = new CompoundTag();
+            looks.forEach(names::putString);
+            tag.put(LOOKS, names);
+        }
     }
 
     /**
      * An untouched cow gets no tag, so that it stacks with one from a recipe, a loot table or a plain command. One
-     * taken down while bleeding is untouched again.
+     * taken down while bleeding is untouched again. Looks are written in full, the default too, so that a later change
+     * of the default doesn't change the carcasses there are.
      */
     public ItemStack toItem() {
         ItemStack stack = new ItemStack(Carcasses.CARCASS_ITEM.get());
-        CarcassState saved = withBleed(0);
+        Species rules = SpeciesFiles.get(species);
+        CarcassState saved = withBleed(0).withLooks(rules == null ? looks : rules.looks().complete(this));
         if (saved.equals(DEFAULT)) {
             return stack;
         }

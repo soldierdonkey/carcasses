@@ -3,6 +3,7 @@ package io.github.soldierdonkey2.carcasses;
 import io.github.soldierdonkey2.carcasses.client.CarcassItemRenderer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
+import net.minecraft.locale.Language;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -17,6 +18,7 @@ import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 
 import javax.annotation.Nullable;
 import java.util.List;
+import java.util.TreeSet;
 import java.util.function.Consumer;
 
 /** A carcass as an item. Its state is in {@code BlockEntityTag}, which vanilla copies to the block when placed. */
@@ -28,14 +30,23 @@ public class CarcassItem extends BlockItem {
     /** Named after the species, e.g. {@code carcass.carcasses.cow}. */
     @Override
     public Component getName(ItemStack stack) {
-        ResourceLocation species = CarcassState.of(stack).species();
-        return Component.translatable("carcass." + species.getNamespace() + "." + species.getPath().replace('/', '.'));
+        return Component.translatable(nameKey(CarcassState.of(stack).species()));
     }
 
-    /** Tells apart stacks that look alike but don't merge. */
+    private static String nameKey(ResourceLocation species) {
+        return "carcass." + species.getNamespace() + "." + species.getPath().replace('/', '.');
+    }
+
+    /** Tells apart stacks that look alike but don't merge. A look has a line if the language file has a name for it. */
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
         CarcassState state = CarcassState.of(stack);
+        for (String look : new TreeSet<>(state.looks().keySet())) {
+            String key = nameKey(state.species()) + "." + look + "." + Looks.of(state, look);
+            if (Language.getInstance().has(key)) {
+                lines.add(Component.translatable(key).withStyle(ChatFormatting.GRAY));
+            }
+        }
         if (state.drained()) {
             lines.add(Component.translatable("carcasses.tooltip.drained").withStyle(ChatFormatting.GRAY));
         }

@@ -16,8 +16,11 @@ At any stage a carcass can be broken and gives itself back as it is. One taken d
 ```
 /give @p carcasses:carcass
 /give @p carcasses:carcass{BlockEntityTag:{Species:"carcasses:pig"}}
+/give @p carcasses:carcass{BlockEntityTag:{Species:"example:rabbit",Looks:{coat:"black"}}}
 /setblock ~ ~ ~ carcasses:carcass[facing=north,pose=hanging]{Drained:1b,Removed:["head","skin"]}
 ```
+
+The third is for a species with [looks](#looks); the cow and the pig have none.
 
 The carcass wears whichever texture of the animal is loaded, at any resolution, as long as it keeps vanilla's layout.
 
@@ -38,6 +41,8 @@ Everything is in datapack files, read again on `/reload`. To change one, put a f
 | `stack_size` | Carcasses in a stack, 8 to 16 | 16 |
 | `hitbox` | `[width, height]` in pixels for `lying` and `hanging`, each 1 to 16. A lying one stands on the bottom of the block, a hanging one hangs from the top. Without `hanging`, it can't be hung | `lying` is `[16, 12]` |
 | `bleeding` | `tool_tags`, `seconds`, and the `wound` it drips from. Needs a `hanging` hitbox, or the file is rejected | it can be cut at once |
+| `looks` | How one animal can differ from the next, such as its coat: [Looks](#looks) | all look the same |
+| `starts_without` | Parts it may have lost alive: [Looks](#looks) | a fresh carcass is whole |
 | `cuts` | The list of cuts, for both poses. Use `lying` and `hanging` lists instead to make them differ | the file is rejected |
 
 Each click with the right tool makes one cut. If several are possible, a random one is made.
@@ -53,6 +58,51 @@ Each click with the right tool makes one cut. If several are possible, a random 
 A wound is `[x, y, z]` in pixels from the bottom centre of the block, for a carcass that faces north, with y up. It has to follow the pose in the layout file; [`fit_layout.py wounds`](#drawing-carcasses) works it out.
 
 A mistake in a file is logged as an error, and only that species is left out.
+
+### Looks
+
+A look is something that differs between animals of one species, such as the coat of a rabbit. The species file says where the animal saves it and what to call each value:
+
+```json
+"looks": {
+  "coat": {
+    "nbt": "RabbitType",
+    "names": {"0": "brown", "1": "white", "2": "black", "3": "white_splotched", "4": "gold", "5": "salt", "99": "evil"},
+    "default": "brown"
+  }
+}
+```
+
+| Key of a look | Meaning | When missing |
+| --- | --- | --- |
+| `nbt` | Where the animal saves it: a path as in `/data get entity`, such as `Color` or `VillagerData.profession`. `id` is the ID of the entity | the file is rejected |
+| `names` | What to call each saved value. Numbers are written without a type, so `"14"` for `14b`; true and false are `"1"` and `"0"` | the file is rejected |
+| `default` | One of the names. Used when the animal has no such value or one without a name, which logs a warning once, and for a carcass that doesn't say | the file is rejected |
+| `part` | The look is forgotten once this part is gone | it is never forgotten |
+
+Looks and names use `a-z`, `0-9` and `_`.
+
+`starts_without` is for a part that an animal can lose alive. For each part it has the `nbt` to read, and the `values` with which the part is already gone. A sheep with its wool as a part of its own:
+
+```json
+"looks": {
+  "wool": {"nbt": "Color", "names": {"0": "white", "14": "red", "15": "black"}, "default": "white", "part": "wool"}
+},
+"starts_without": {
+  "wool": {"nbt": "Sheared", "values": [1]}
+}
+```
+
+(A real file names all 16 colours.) With `part`, shorn sheep of every colour are the same item.
+
+**Saved looks:** a carcass saves the names in `Looks`, such as `{Looks:{wool:"red"}}`. Carcasses with different looks don't stack.
+
+- A carcass without `Looks`, from a plain `/give` or from before the species had any, counts as the default. It gets the default written when it is broken or picked.
+- The default is written for every other carcass too, so changing `default` later doesn't change those.
+- A name or look that the species file doesn't know is kept. The name counts as the default until the file knows it again.
+- So don't rename a look or a name once worlds have carcasses with it.
+
+The tooltip names a look if the language file has `carcass.<namespace>.<path>.<look>.<name>`, such as `"carcass.example.sheep.wool.red": "Red wool"`.
 
 ### Effects
 
