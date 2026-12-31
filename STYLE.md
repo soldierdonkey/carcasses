@@ -13,14 +13,16 @@ Units are pixels, 16 to a block. In the animal's own space x points to its left,
 ## What makes it look right
 
 1. **It is slack.** Nothing is straight, no two legs are alike, and the head falls where gravity takes it.
-2. **It is made of many plain boxes**, as big as the cow's on every species. A small animal has fewer boxes, not smaller ones.
-3. **The hide is the mob's own texture**, one texel per pixel. We add only what a dead animal has: shut eyes, tongue, wound, rope.
+2. **It is made of many plain boxes**, as big as the cow's. A small animal has fewer boxes first, and smaller ones only where its body is narrower than 6 ([small bodies](#small-bodies)).
+3. **The hide is the mob's own texture**, with texels as large as on the living mob: one per pixel, if the game doesn't draw it larger or smaller. We add only what a dead animal has: shut eyes, tongue, wound, rope.
 4. **The inside is shown, not hinted at:** meat with a fat cap, a dark hollow, bone, and meat left on the bone.
 5. **Three steps of brightness** carry the gore: pale fat and bone, mid meat, near-black hollow.
 
 ## Body
 
 ### Box sizes
+
+A body narrower than 6 has [other limits](#small-bodies) for some of these.
 
 | What | Cow | Rule for every species |
 | --- | --- | --- |
@@ -67,7 +69,7 @@ Take the sizes from the living mob: the body, head and legs of its vanilla model
 
 Short and thick, or the animal looks like a goose. It is always there, even if the living mob shows none, because it holds the throat wound and the cut face. But it shows only as much as those need. Measure it on the shoulder, the back of the head and the living mob:
 
-- **Gap:** how far the head of the living mob stands off its body, below 0 if it is set into it. From vanilla's model: cow 0, polar bear -1, pig and sheep -2.
+- **Gap:** how far the head of the living mob stands off its body, below 0 if it is set into it. From vanilla's model: cow 0, rabbit -0.3, polar bear -1, pig and sheep -2.
 - **Out:** how far the head's joint lies in front of the shoulder's deep box.
 
 | What | Rule | Cow | Pig |
@@ -154,7 +156,7 @@ Head down from the hind legs, belly to the viewer.
 
    | `hanging_room` | Lowest point | From the hooves down | For |
    | --- | --- | --- | --- |
-   | 1 | 0 | 23.6 | chicken, rabbit |
+   | 1 | 0 | 23.6 | chicken, rabbit (6) |
    | 2, also without the key | -16 | 39.6 | cow (-15.8), pig, sheep |
    | 3, the most | -32 | 55.6 | polar bear |
 
@@ -325,7 +327,7 @@ Measured:
 
 - [ ] `--check` finds nothing: no faces in one plane, nothing too thin, the lying one on the floor, the hanging one no higher than 24 and no lower than its [room](#hanging) allows.
 - [ ] Hanging, the highest point is between 23 and 24.
-- [ ] No body box is longer than 13, no section shorter than 4 and no leg piece shorter than 3, unless it is all of it.
+- [ ] No body box is longer than 13, no section shorter than 4 and no leg piece shorter than 3, unless it is all of it. On a [small body](#small-bodies): 3 and 2.
 - [ ] Each section has two shells with a step of 1 to 1.7, or its body is narrower than 6.
 - [ ] The neck is within 0.5 of every rule [above](#the-neck): how far out the head is, both boxes, and the turn of the head.
 - [ ] Any two legs differ by at least 15 degrees in total, and every leg is bent.
@@ -336,7 +338,7 @@ Looked at:
 
 - [ ] Fresh, it reads as dead, not asleep and not standing, in both poses and from every side.
 - [ ] You can tell which animal it is with the hide on, and still by its shape without it.
-- [ ] Beside the cow, boxes, texels and ribs look equally large.
+- [ ] Beside the cow, boxes, texels and ribs look equally large. On a small body only bones do: its texels are those of the living mob beside it, on hide and meat alike.
 - [ ] Beside the living animal, the head sits as close to the shoulders, give or take the wound. From behind and from the side, in both poses, the neck is no waist.
 - [ ] A [thick coat](#a-thick-coat) is smooth along the back, seen from behind in both poses.
 - [ ] No dark bands at the joints, no gaps you can see through, no pieces in the air.
@@ -359,20 +361,51 @@ Approved with these. Don't copy them:
 
 ## Bodies unlike the cow
 
-**Provisional.** Nobody has drawn one of these yet, except that the pig used step 1 of [small bodies](#small-bodies). Whoever draws the first of a kind corrects its rules here. Box sizes, steps, palettes, gore tiles, the dead face, "slack" and the checklist are the same for every body and stay as they are.
+**Provisional**, except [small bodies](#small-bodies), which the rabbit has tested. Nobody has drawn one of the others yet. Whoever draws the first of a kind corrects its rules here. Box sizes, steps, palettes, gore tiles, the dead face, "slack" and the checklist are the same for every body and stay as they are.
 
 ### Small bodies
 
-Same box size, so fewer pieces. For anything that falls below the sizes [above](#box-sizes), go down this list until it fits:
+For a body narrower than 6, such as [the rabbit](src/main/resources/assets/carcasses/carcasses/rabbit.json) (3.8 wide, 6.4 long, drawn by the game at 0.6). Tested on it, so not provisional any more. It is as small as the living one, never enlarged.
 
-1. **Merge** the pieces of a leg. Three boxes: thigh and shank on the hip, the hoof on the knee, so the knee sits just above the hoof (the pig: 3.4 below the hip). Two: the thigh and the hoof. The hoof has no `meat`. The rope goes around whatever is just above it, 0.5 to 0.6 out on each side.
+Boxes can't be as big as the cow's here, and texels can't be as big either: they are as on the living mob. What gives way, and to what:
+
+| What | Rule on a small body | Rabbit |
+| --- | --- | --- |
+| Texel | as on the living mob, for hide **and** meat | 0.6 pixels |
+| Body section | one box, no crossed shells; 3 or longer | 3.8 and 3.3 |
+| Step between sections, and between pieces of a leg | 0.1 to 0.3 on each side; up to 0.6 at the front and back of the hind thigh | 0.2; 0.15 to 0.6 |
+| Piece of a leg | 2 or longer | 2.1 to 4.3 |
+| Neck | one box, reaching 1.5 or more into the shoulder; the other [rules](#the-neck) hold | 2.8 x 2.15, out 0.95 |
+| Wound | slot 0.7 to 0.8 high, two lips on its lower edge and one on its upper | 0.75 |
+| Jaw, tongue | 0.8 thick; 1 wide and 0.5 thick, sticking out about 1 | |
+| Lid, eye | they stand out 0.1 to 0.2, with 0.4 to 0.5 of the eye showing | 0.45 |
+| Spine, breastbone | blocks about 1 wide, without spikes; two uneven blocks | 1; 0.8 |
+| Ribs | 0.6 by 0.6, 4 points, 1.65 apart, two pairs | 2 pairs |
+| Loose flesh | one or two lumps a section | |
+
+What holds as on the cow: 0.8 for hide and 0.6 for bone, the poses, the dead face, the palettes, the stages, and the tiles. `cut_neck`, `cut_torso`, `cut_limb` and `dried_blood` are stretched as always: their texels get fine, but fat, meat and hole still read.
+
+**In this order, until it fits:**
+
+1. **Merge** the pieces of a leg. Three boxes: thigh and shank on the hip, the hoof on the knee, so the knee sits just above the hoof (the pig: 3.4 below the hip). Two: the thigh and the hoof. The hoof or paw has no `meat`. The rope goes around whatever is just above it, 0.4 to 0.6 out on each side.
 2. **Drop** hip bones, belly and spine ridge.
-3. **Merge** body sections, but each `part` that can be cut off keeps at least one box. A species may have fewer parts and cuts than the cow.
-4. **Merge** the two shells into one box where the body is narrower than 6.
-5. **Drop** ribs from the back, then every other loose lump of flesh. The gap between ribs stays about 1.65: a small animal has few ribs, not thin ones.
+3. **Merge** body sections, but each `part` that can be cut off keeps at least one box. A species may have fewer parts and cuts than the cow: the rabbit has no `middle`, and two cuts of meat.
+4. **Merge** the two shells into one box. At this size a second one doesn't round the body: its edges look like loose plates on the back.
+5. **Drop** ribs from the back, then every other loose lump of flesh. The gap between ribs stays: a small animal has few ribs, not thin ones.
 6. **Paint on** what is left: rely on the mob's texture for a detail that would need a box thinner than 0.8.
 
-Never drop: a bend in every leg and in the neck, the dead face, one cut face with its hollow for every cut, at least two pairs of ribs, the rope.
+Never drop: a bend in every leg and in the neck, the dead face, one cut face with its hollow for every cut that leaves something, two pairs of ribs, the rope.
+
+**Hide and meat are elements of their own.** One element with both would squeeze the whole painted animal, 12 x 18 x 10 texels, into the box. So:
+
+- The hide has `"part": "skin"` and `"when": ["shoulder"]`. The meat has `"part": "shoulder"`, `"when": ["!skin"]`, no `hide`, and a box 0.15 to 0.2 smaller.
+- The meat's `slice` is in the painting's own units, as many texels as the hide's: a box 3.4 wide at 0.6 takes about 5.6. Take it from the middle of the back, so that the fat stays on the back and the flanks are dark. The `fat_cap` over it likewise.
+
+**A mob whose body box lies along another axis,** as the rabbit's: vanilla's four-legged animals mostly have the body upright in the texture and turned in the model; the rabbit's is painted lying, with the neck on its `front`. Give each section a second joint in the same place, turned `[-90, 0, 0]` in every pose (`shoulder_hide`), for the hide alone. There x is as before, y runs from back to belly and z from neck to tail. The long feet and the tail are painted that way too.
+
+**Long ears** hang from one joint each and fall as the head lies: on the ground away from the head, never on the neck or the back, one lower than the other; hanging, down past the face and spread, so that they show from the front.
+
+**Coats with eyes of different sizes** share one pair of lids that covers the largest: the killer bunny's eyes are twice as wide as other rabbits', so a second, small lid closes the outer corner on all of them.
 
 ### Birds
 
