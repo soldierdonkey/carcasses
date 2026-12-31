@@ -24,12 +24,12 @@ Units are pixels, 16 to a block. In the animal's own space x points to its left,
 
 | What | Cow | Rule for every species |
 | --- | --- | --- |
-| Main boxes of the body | sides of 6 to 12 | none longer than 13 |
+| Main boxes of the body | sides of 6 to 12.4 | none longer than 13 |
 | Length of a body section (shoulder, middle, rump) | 6.4 to 7.1, overlapping its neighbours by 1 to 1.5 | 4 to 7. Shorter than 4: merge it with its neighbour |
 | Length of a piece of a leg | 3 to 6.2 | 3 to 6. Shorter than 3: merge it |
-| Step between the two shells of a section, on each side | 1.3 to 1.6 | 1 to 1.6; 1 on a body narrower than 11, or the corners of `cut_torso` stick out |
-| Step between a section and the next | 0.2 to 0.5 | 0.2 to 0.5, never 0 |
-| Step between pieces of a leg, on each side | 0.3 to 0.6 | 0.3 to 0.6, never 0 |
+| Step between the two shells of a section, on each side | 1.3 to 1.7 | 1 to 1.7; 1 on a body narrower than 11, or the corners of `cut_torso` stick out |
+| Step between a section and the next | 0.1 to 0.6, mostly 0.2 to 0.5 | 0.1 to 0.6, never 0 |
+| Step between pieces of a leg, on each side | 0.3 to 0.6; 0.9 to 1 at the front and back of the hind thigh | the same, never 0 |
 | Thinnest side of a hide box | 0.8 | 0.8 |
 | Thinnest side of a bone | 0.6 | 0.6 |
 | Loose flesh | sides of 0.6 to 3.5; on a cut face it may stand out only 0.3 | the same |
@@ -65,7 +65,7 @@ Take the sizes from the living mob: the body, head and legs of its vanilla model
 
 ### Painting it with the hide
 
-- `slice` picks the piece of the texture that would be there on the living animal. A piece's slice is about as large as the piece, within 1 texel on the body and 1.5 on the legs, so texels stay nearly square. Neighbours' slices meet or overlap: the cow's sections take y 0.3 to 7, 5.8 to 12.2 and 11 to 17.6.
+- `slice` picks the piece of the texture that would be there on the living animal. A piece's slice is about as large as the piece, within 1 texel on the body and 2 on the legs, so texels stay nearly square. Neighbours' slices meet or overlap: the cow's sections take y 0.3 to 7, 5.8 to 12.2 and 11 to 17.6.
 - Give every piece of a leg its `ends`: a patch of plain hide from the front of the leg. Without it, each joint shows the sole of the hoof as a dark band.
 - Something the texture has its own unwrap for (horn, udder, snout, ears) is a box of its own.
 - Features painted on another box, such as a pig's ears, stay painted. If the texture paints something that you add as a box (a pig's tail, a cow's udder), cover the paint: take the slice from elsewhere, or for the end of a box use `ends`, which works on the body too.
@@ -124,7 +124,7 @@ These are drawn over the mob's texture, because a texture may have open eyes the
 | Piece | How |
 | --- | --- |
 | Eyelid | A box painted with plain hide, standing out 0.35 in front and 0.15 at the side, over the upper half of the eye. Lid and eye together cover every texel of the living eye, in every texture you try |
-| Eye | Tile `eye`, stretched, just under and behind the lid, with 1 to 1.3 of it showing: a dull white slit with no pupil. Mirrored |
+| Eye | Tile `eye`, stretched, just under and behind the lid, with 1 to 1.4 of it showing: a dull white slit with no pupil. Mirrored |
 | Mouth | The jaw is a box of its own, slightly narrower than the head. Tile `hollow` on both sides of the gap |
 | Tongue | Tile `tongue`, 2.4 wide, 0.7 thick, 5.1 long, off centre, sticking out about 2 |
 | Muzzle | Tile `muzzle` if the texture has no nose of its own that every resource pack keeps. Otherwise a box with the texture's snout. It belongs to the upper head: end it at the mouth line, even if the living one reaches lower |
@@ -184,7 +184,7 @@ The skeleton stays until the last cut, so it belongs to no `part` and shows with
 - Each rib leaves the spine, rises a little, bends round the side and slants back towards the belly. The front ones are narrow (3.4 from the middle) and reach the breastbone; the back ones are wide (5) and the last end free.
 - They are about 1 inside the meat, so nothing pokes through the skinned body.
 - The spine is a row of blocks (2.1 by 1.2 by 1.9) with a gap of 0.4, `flesh` showing between them, and a spike on each, but none in the last 1.5 before the next section, where it would poke through the meat. Make the blocks of neighbouring sections differ by 0.1 in width, or their sides share a plane. The breastbone is three uneven blocks.
-- 5 to 8 lumps of `flesh` a section, uneven, on the spine and breastbone.
+- 4 to 8 lumps of `flesh` a section, uneven, on the spine and breastbone.
 
 ![Without a hollow, cut faces and scraps, it is a shell](docs/style/bad_bare.png)
 
@@ -249,7 +249,7 @@ Measured:
 - [ ] `--check` finds nothing: no faces in one plane, nothing too thin, the lying one on the floor, the hanging one within -16 to 24.
 - [ ] Hanging, the highest point is between 23 and 24.
 - [ ] No body box is longer than 13, no section shorter than 4 and no leg piece shorter than 3, unless it is all of it.
-- [ ] Each section has two shells with a step of 1 to 1.6, or its body is narrower than 6.
+- [ ] Each section has two shells with a step of 1 to 1.7, or its body is narrower than 6.
 - [ ] Any two legs differ by at least 15 degrees in total, and every leg is bent.
 - [ ] Every tile is from `gore.json`, and the palette is the one in the table.
 
