@@ -92,9 +92,22 @@ Short and thick, or the animal looks like a goose. It is always there, even if t
 - Something the texture has its own unwrap for (horn, udder, snout, ears) is a box of its own.
 - Features painted on another box, such as a pig's ears, stay painted. If the texture paints something that you add as a box (a pig's tail, a cow's udder), cover the paint: take the slice from elsewhere, or for the end of a box use `ends`, which works on the body too.
 - Leave out (`omit`) the faces buried in the next section.
-- An outer layer that the game draws from a texture of its own, such as a sheep's wool or a villager's robe, is a layer of its own here too: elements with their own `part`, `texture` and, if the game colours it, `tint`. Each texture that shows is one more draw call for each carcass, so leave out what it fully covers with `"when": ["!wool"]`.
+- An outer layer that the game draws from a texture of its own, such as a sheep's wool or a villager's robe, is a layer of its own here too: elements with their own `part`, `texture` and, if the game colours it, `tint`. Each texture that shows is one more draw call for each carcass, so leave out what it fully covers with `"when": ["!wool"]`. How to draw it: [A thick coat](#a-thick-coat).
 
 ![Dark bands at the joints without `ends`](docs/style/bad_ends.png)
+
+### A thick coat
+
+Wool or long fur that can come off is drawn as on [the sheep](src/main/resources/assets/carcasses/carcasses/sheep.json). The animal under it is finished first, by all the other rules, and then dressed:
+
+- **Size:** as far out as the game's own outer layer, measured from its model (the sheep: 1.75 on the body, 0.5 on the legs, 0.6 on the head), and up to 0.4 more or less from one section to the next. It covers what that layer covers: the sheep's face, shanks and hooves stay bare.
+- **Shape:** two crossed shells a section, like the body, which overlap by 1 or more where the spine bends.
+- **The back is smooth:** only the shells, with steps of 0.1 to 0.3 between the sections. Pieces that hang loose there look like plates from behind, most of all when it lies.
+- **Slack** comes from one or two **clumps** where the coat sags, on the belly and the upper hip (the sheep has one on each): boxes of 4 to 7 on joints of their own, turned by 5 to 10 about each axis, so that they hang askew and stand out 0.3 to 1.
+- **Lying, it is pressed flat** on the side it lies on, to 0.1 to 0.2 outside the hide, or the animal floats once it is shorn. Draw those shells and the lower legs twice, with `lying` and `hanging`.
+- **The throat:** a piece of coat covers it only with `!drained`. When drained, the coat is open there, with `blood` on its edge. Where the coat covers the jaw, draw the jaw's dried blood twice: on the coat with `wool`, on the hide with `!wool`.
+- **Conditions:** every piece also asks for the part that it lies on, such as `"when": ["shoulder", "lying"]`. The hide of the trunk, the thighs and the tail asks for `!wool`. Neck, head and lower legs show, so they don't.
+- `--check` and the pictures by number leave the coat on at every stage. Name the stages without it, as [below](#pictures-to-make).
 
 ## Poses
 
@@ -158,7 +171,7 @@ These are drawn over the mob's texture, because a texture may have open eyes the
 | Eye | Tile `eye`, stretched, just under and behind the lid, with 1 to 1.4 of it showing: a dull white slit with no pupil. Mirrored |
 | Mouth | The jaw is a box of its own, slightly narrower than the head. Tile `hollow` on both sides of the gap |
 | Tongue | Tile `tongue`, 2.4 wide, 0.7 thick, 5.1 long, off centre, sticking out about 2 |
-| Muzzle | Tile `muzzle` if the texture has no nose of its own that every resource pack keeps. Otherwise a box with the texture's snout. It belongs to the upper head: end it at the mouth line, even if the living one reaches lower |
+| Muzzle | Tile `muzzle` if the texture has no nose of its own that every resource pack keeps. Otherwise a box with the texture's snout. A pink nose is no `muzzle`: take pink that every pack keeps in one place (the sheep: from its painted ears). It belongs to the upper head: end it at the mouth line, even if the living one reaches lower |
 
 Lids, eyes and nose stand out from the head by 0.1 to 0.6, each by another amount.
 
@@ -325,6 +338,7 @@ Looked at:
 - [ ] You can tell which animal it is with the hide on, and still by its shape without it.
 - [ ] Beside the cow, boxes, texels and ribs look equally large.
 - [ ] Beside the living animal, the head sits as close to the shoulders, give or take the wound. From behind and from the side, in both poses, the neck is no waist.
+- [ ] A [thick coat](#a-thick-coat) is smooth along the back, seen from behind in both poses.
 - [ ] No dark bands at the joints, no gaps you can see through, no pieces in the air.
 - [ ] Eyes shut or dull, with every texture you tried.
 - [ ] No wound when fresh. One cut at the throat when drained.
