@@ -17,6 +17,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.TreeSet;
 import java.util.function.Consumer;
@@ -37,22 +38,27 @@ public class CarcassItem extends BlockItem {
         return "carcass." + species.getNamespace() + "." + species.getPath().replace('/', '.');
     }
 
-    /** Tells apart stacks that look alike but don't merge. A look has a line if the language file has a name for it. */
+    /**
+     * Tells apart stacks that look alike but don't merge. A look has a line if the language file has a name for it. If
+     * it has a name for every part that is gone, those are shown, and otherwise that the carcass was cut.
+     */
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
         CarcassState state = CarcassState.of(stack);
+        String name = nameKey(state.species());
+        List<String> keys = new ArrayList<>();
         for (String look : new TreeSet<>(state.looks().keySet())) {
-            String key = nameKey(state.species()) + "." + look + "." + Looks.of(state, look);
+            String key = name + "." + look + "." + Looks.of(state, look);
             if (Language.getInstance().has(key)) {
-                lines.add(Component.translatable(key).withStyle(ChatFormatting.GRAY));
+                keys.add(key);
             }
         }
         if (state.drained()) {
-            lines.add(Component.translatable("carcasses.tooltip.drained").withStyle(ChatFormatting.GRAY));
+            keys.add("carcasses.tooltip.drained");
         }
-        if (!state.removed().isEmpty()) {
-            lines.add(Component.translatable("carcasses.tooltip.cut").withStyle(ChatFormatting.GRAY));
-        }
+        List<String> gone = state.removed().stream().sorted().map(part -> name + ".without." + part).toList();
+        keys.addAll(gone.stream().allMatch(Language.getInstance()::has) ? gone : List.of("carcasses.tooltip.cut"));
+        keys.forEach(key -> lines.add(Component.translatable(key).withStyle(ChatFormatting.GRAY)));
     }
 
     /** Asked for very often, so it only reads the species. */

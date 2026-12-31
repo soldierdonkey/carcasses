@@ -13,3 +13,4 @@ Minecraft 1.20.1, Forge 47+.
 - Species files can set how many free blocks a carcass needs to hang, one to three.
 - Species files can allow a cut before the animal has bled out, and give a cut its own sounds and blood, or none.
 - Species files can name an animal's looks, such as its coat. The carcass keeps them, and its textures, tints and loot can depend on them.
+- The language file can name a part that is gone, such as `Shorn`, for the tooltip to show instead of `Partly butchered`.

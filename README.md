@@ -109,6 +109,8 @@ Looks and names use `a-z`, `0-9` and `_`. The [layout file](#drawing-carcasses) 
 
 The tooltip names a look if the language file has `carcass.<namespace>.<path>.<look>.<name>`, such as `"carcass.example.sheep.wool.red": "Red wool"`.
 
+A carcass with parts gone says `Partly butchered` there. If the language file has `carcass.<namespace>.<path>.without.<part>` for every part that is gone, it shows those names instead, such as `"carcass.example.sheep.without.wool": "Shorn"` for a sheep that lost nothing but its wool, alive or as a carcass. `Bled out` stays on a line of its own.
+
 ### Loot by look
 
 The loot table of a cut can ask for looks with the condition `carcasses:look`. All named looks must hold, and without a carcass it never does. A whole table that gives wool in the colour of the sheep, with one entry for each colour:
