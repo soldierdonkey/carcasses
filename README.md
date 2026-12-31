@@ -53,7 +53,7 @@ An animal with `bleeding` has to bleed out first, except for cuts with `before_b
 | --- | --- | --- |
 | `parts` | The parts it takes, as named in the layout. Every part is in exactly one cut | the file is rejected |
 | `after` | Parts that must be gone first | none |
-| `before_bleeding` | `true`: it can also be made before the animal has bled out, such as shearing a sheep. If its `after` list needs a cut without it, the key does nothing and a warning is logged | `false` |
+| `before_bleeding` | `true`: it can also be made before the animal has bled out, such as shearing a sheep. If its `after` list needs a cut without it, the key does nothing and a warning is logged, unless `starts_without` names the part | `false` |
 | `tool_tags` | Item tags; a tool in any of them works | the file is rejected |
 | `loot_table` | Rolled once for the cut | the file is rejected |
 | `effects` | The [effects file](#effects) with its sounds and blood | `carcasses:default` |
@@ -110,16 +110,20 @@ The tooltip names a look if the language file has `carcass.<namespace>.<path>.<l
 
 ### Loot by look
 
-The loot table of a cut can ask for looks with the condition `carcasses:look`. All named looks must hold, and without a carcass it never does. Wool in the colour of the sheep, with one entry for each colour:
+The loot table of a cut can ask for looks with the condition `carcasses:look`. All named looks must hold, and without a carcass it never does. A whole table that gives wool in the colour of the sheep, with one entry for each colour:
 
 ```json
 {
-  "rolls": 1,
-  "entries": [
-    {"type": "minecraft:item", "name": "minecraft:white_wool", "conditions": [{"condition": "carcasses:look", "looks": {"wool": "white"}}]},
-    {"type": "minecraft:item", "name": "minecraft:red_wool", "conditions": [{"condition": "carcasses:look", "looks": {"wool": "red"}}]}
-  ],
-  "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 1, "max": 3}}]
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {"type": "minecraft:item", "name": "minecraft:white_wool", "conditions": [{"condition": "carcasses:look", "looks": {"wool": "white"}}]},
+        {"type": "minecraft:item", "name": "minecraft:red_wool", "conditions": [{"condition": "carcasses:look", "looks": {"wool": "red"}}]}
+      ],
+      "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 1, "max": 3}}]
+    }
+  ]
 }
 ```
 
@@ -138,7 +142,7 @@ The sounds and blood of all species are in `data/carcasses/carcass_effects/defau
 
 A `particle` is written as in the `/particle` command, options included. A sound or particle that doesn't exist, such as one of a mod that isn't installed, is left out with a warning.
 
-`"effects": "example:shear"` in a cut is the file `data/example/carcass_effects/shear.json`. Only `cut_sounds`, `cut_spray` and `cut_break` count there; nothing is taken over from the default file. Without blood:
+`"effects": "example:shear"` in a cut is the file `data/example/carcass_effects/shear.json`. Only `cut_sounds`, `cut_spray` and `cut_break` count there; nothing is taken over from the default file. If the file is missing or broken, the cut still works, but without sounds or spray of its own, and with the sound and red bits of a carcass being broken, whatever its `cut_break` says. Without blood:
 
 ```json
 {
@@ -241,6 +245,8 @@ The wool of a sheep has a second texture, coloured by a tint:
 | `tints` | Colours, as `#RRGGBB` |
 
 A `texture` or a tint is either one value, or `look` and `values` with one for every name of that look. Textures are drawn in the order of the file, after the mob's own and before the meat. Each one that shows is one more draw call for each carcass; different coats and tints cost nothing extra.
+
+Two cases draw the layout's first name without a warning, so check for them when a look seems stuck: a look that the species file doesn't have, such as a mistyped `coats`, and a look whose `part` is gone. So use a look with a `part` only on elements of that part.
 
 The meat, fat, bone and blood in `textures/entity/gore.png` are generated and shared by all species. The file has one block of tiles for each palette, with the same shapes in other colours, and `gore.json` lists the palettes. Three tools help, and need no game:
 
