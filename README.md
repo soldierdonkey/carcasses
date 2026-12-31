@@ -49,7 +49,7 @@ Each click with the right tool makes one cut. If several are possible, a random 
 | `loot_table` | Rolled once for the cut | the file is rejected |
 | `wound` | Where the blood sprays from, for `lying` and `hanging` | the middle of the hitbox |
 
-A wound is `[x, y, z]` in pixels from the bottom centre of the block, for a carcass that faces north, with y up. It has to follow the pose in the layout file by hand.
+A wound is `[x, y, z]` in pixels from the bottom centre of the block, for a carcass that faces north, with y up. It has to follow the pose in the layout file; [`fit_layout.py wounds`](#drawing-carcasses) works it out.
 
 A mistake in a file is logged as an error, and only that species is left out.
 
@@ -125,14 +125,16 @@ Turns are degrees about x, then y, then z.
 
 A mistake in a file is logged as an error that names the element, and only that species isn't drawn.
 
-The meat, fat, bone and blood in `textures/entity/gore.png` are generated and shared by all species. The file has one block of tiles for each palette, with the same shapes in other colours, and `gore.json` lists the palettes. Two tools help, and need no game:
+The meat, fat, bone and blood in `textures/entity/gore.png` are generated and shared by all species. The file has one block of tiles for each palette, with the same shapes in other colours, and `gore.json` lists the palettes. Three tools help, and need no game:
 
 ```
 python3 tools/gen_gore_textures.py                   # writes gore.png, gore.json and the particle texture
 python3 tools/preview_layout.py cow.png sheet.png    # draws every stage; needs numpy and Pillow
+python3 tools/fit_layout.py scale new.json ...       # a first layout for an animal of another size
+python3 tools/fit_layout.py wounds pig.json species.json --write    # the wounds of a species file, from the pose
 ```
 
-`cow.png` is the mob's texture, from the game or a resource pack. `preview_layout.py --help` lists the options; `--check` looks for faces that flicker, pieces that are too thin and poses that don't fit. It does the same maths as `CarcassLayout.java`, so change both together.
+`cow.png` is the mob's texture, from the game or a resource pack. `preview_layout.py --help` lists the options; `--check` looks for faces that flicker, pieces that are too thin and poses that don't fit. It does the same maths as `CarcassLayout.java`, so change both together. `fit_layout.py --help` lists what `scale` needs, and the [style guide](STYLE.md#working-method) says when to use it.
 
 ### Publishing to CurseForge
 

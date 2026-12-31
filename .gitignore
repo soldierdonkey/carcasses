@@ -6,3 +6,4 @@ build/
 bin/
 out/
 run/
+__pycache__/

@@ -213,11 +213,27 @@ A palette changes the meat, its dark seams, the thin fat and, slightly, the thic
 ## Working method
 
 1. **Collect the numbers** from the mob's vanilla texture and model: the size and texture position of each box. They become `unwraps`. Never open or copy models of other mods, and copy no texture into this repo.
-2. **Copy `cow.json`**, set `texture`, `texture_size`, `palette` and `unwraps`. Keep the names of parts and joints.
-3. **Scale it with a script**: one factor each for the width, length and depth of the body, and one set for the legs. Scale joints and boxes, but then put these back to the cow's numbers: thickness of ribs, bones, loose flesh, ridges, rope, wound lips, and all steps between boxes. Slices with `hide` scale by the size of the unwraps.
-4. **Merge what got too small**, in the order [below](#small-bodies). It applies piece by piece: a pig needs it only for its legs.
+2. **Choose what to start from:**
+
+   | The animal | Start from |
+   | --- | --- |
+   | Body 11 wide or more | `cow.json` |
+   | Body narrower than 11 | `--from pig.json`: it has the smaller steps, and none of the [faults of the cow](#faults-of-the-cow) |
+   | Legs of about 12, or of about 6 | the cow's, or the pig's. `--legs-from` takes them from the other one |
+   | Body sections shorter than 4, or a body narrower than 6 | the script refuses. Draw it by hand, by [small bodies](#small-bodies) or [birds](#birds) |
+
+3. **Scale it with the script.** For a sheep:
+
+   ```
+   python3 tools/fit_layout.py scale sheep.json --from pig.json --legs-from cow.json --tail 4 \
+       --texture minecraft:textures/entity/sheep/sheep.png --texture-size 64 32 --palette red \
+       --unwrap head=0,0,6,6,8 --unwrap body=28,8,8,16,6 --unwrap leg=0,16,4,12,4
+   ```
+
+   Give `--size` too if the game draws the mob larger or smaller than its texture. The script scales joints, boxes and slices, and keeps the cow's thickness of ribs, bones, loose flesh, ridges, rope and wound lips, and the steps between boxes. The names of parts and joints stay. It prints what it left out and which sizes are outside this guide.
+4. **Split what got too large, and merge what got too small**, in the order [below](#small-bodies). Merging applies piece by piece: a pig needs it only for its legs.
 5. **Redraw the head by hand.** It never scales.
-6. **Fix the poses.** Keep the cow's turns to begin with. Move `root` until the body lies on the floor and the hooves reach 23.6. Then turn the legs until they rest on the floor, as shorter legs do it sooner.
+6. **Fix the poses.** The script keeps the turns it started from, moves `root` until the body lies on the floor and the hooves reach 23.6, and turns the neck and the legs until they rest on the floor. What is left: the legs it says it couldn't bring down, the `shifts` of short hind legs, the tail, and the head once it is redrawn. When you change the legs or the body, check all of it again.
 7. **Preview** after each change, at all stages. `--check` also tries each part gone alone:
 
    ```
@@ -226,7 +242,14 @@ A palette changes the meat, its dark seams, the thin fat and, slightly, the thic
 
    `mob.png` is the mob's texture from your own game. Preview with vanilla's and, if you have one, with a resource pack's: what fits only one of them is wrong.
 8. **Look at the pictures**, large. Fix, and repeat. Expect several rounds.
-9. **Look at it in the game**, beside the cow.
+9. **Work out the wounds** when the pose is final, and again after every change to it:
+
+   ```
+   python3 tools/fit_layout.py wounds pig.json src/main/resources/data/carcasses/carcasses/pig.json --write
+   ```
+
+   It takes the middle of the cut faces that a cut lays bare; the belly, if the cut takes only a covering; or the hips, if nothing is left. For that the cut faces need the tiles `cut_neck`, `cut_torso` or `cut_limb`, the belly has to be on the root joint, and the joints of limbs have to end in `leg` or `wing`. The bleeding wound is the `hollow` slot in the throat.
+10. **Look at it in the game**, beside the cow.
 
 ### Pictures to make
 
@@ -252,6 +275,7 @@ Measured:
 - [ ] Each section has two shells with a step of 1 to 1.7, or its body is narrower than 6.
 - [ ] Any two legs differ by at least 15 degrees in total, and every leg is bent.
 - [ ] Every tile is from `gore.json`, and the palette is the one in the table.
+- [ ] `fit_layout.py wounds --check` finds nothing.
 
 Looked at:
 
