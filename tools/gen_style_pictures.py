@@ -66,7 +66,7 @@ class Drawing:
                          "floor": (floor, (16, 16))}
 
     def picture(self, layout, stage, pose, yaw, pitch, text, zoom=1.0, look=None):
-        _, removed, drained = preview.STAGES[stage]
+        _, removed, drained = preview.usual_stages(layout)[stage]
         faces = list(preview.quads(layout, self.gore, pose, set(removed), drained))
         lying = pose == "lying"
         look = np.array(look or ([0, 5, -3] if lying else [0, 4, 0]), float)
@@ -157,7 +157,7 @@ def main():
     hide.save(out / "plain_cow.png")
     drawing = Drawing(hide)
     cow = drawing.cow
-    names = [name for name, _, _ in preview.STAGES]
+    names = [name for name, _, _ in preview.usual_stages(cow)]
     sheets = {
         "good_lying": [[drawing.picture(cow, i + j, "lying", yaw, -28, f"{names[i + j]}") for j in range(3)]
                        for i, yaw in ((0, 150), (3, 150))],

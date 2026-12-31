@@ -30,19 +30,24 @@ FACES = ("front", "back", "right", "left", "top", "bottom")
 NORMAL = {"front": (0, 0, -1), "back": (0, 0, 1), "right": (-1, 0, 0), "left": (1, 0, 0), "top": (0, -1, 0),
           "bottom": (0, 1, 0)}
 TO_BLOCK = np.array([-1, -1, 1])
-FORE = ["head", "skin", "shoulder", "right_foreleg", "left_foreleg"]
 ROOM, MOST_ROOM = 2, 3          # free blocks under the hook: without hanging_room, and the most. As in Species.java
-STAGES = [("fresh", [], False), ("drained", [], True), ("head off", FORE[:1], True), ("skinned", FORE[:2], True),
-          ("cut 1", FORE, True), ("cut 2", FORE + ["middle"], True)]
 SKY, FLOOR, GROUT = (112, 128, 140), (122, 118, 110, 255), (100, 97, 90, 255)
+
+
+def usual_stages(layout):
+    """Stages 0 to 5, each with its name, the removed parts and whether it has bled. A bird has wings, not forelegs."""
+    fore = ["head", "skin", "shoulder"] + [part for part in layout["parts"] if part.endswith(("foreleg", "wing"))]
+    return [("fresh", [], False), ("drained", [], True), ("head off", fore[:1], True), ("skinned", fore[:2], True),
+            ("cut 1", fore, True), ("cut 2", fore + ["middle"], True)]
 
 
 def stage(text, layout):
     """A name, the removed parts and whether it has bled, of a stage given as 3, head+skin or fresh+wool."""
     if text.isdigit():
-        if int(text) >= len(STAGES):
-            raise SystemExit(f"there is no stage {text}; the last is {len(STAGES) - 1}")
-        return STAGES[int(text)]
+        usual = usual_stages(layout)
+        if int(text) >= len(usual):
+            raise SystemExit(f"there is no stage {text}; the last is {len(usual) - 1}")
+        return usual[int(text)]
     parts = text.split("+")
     drained = parts[0] != "fresh"
     parts = parts if drained else parts[1:]
@@ -283,7 +288,7 @@ def shapes(layout, looks):
 
 def problems(layout, gore, looks, more=(), room=ROOM):
     """What STYLE.md forbids, as far as it can be measured. `more` are stages to check beside the usual ones."""
-    found, bottom = [], 16 - 16 * room
+    found, bottom, usual = [], 16 - 16 * room, usual_stages(layout)
     for number, element in enumerate(layout["elements"]):
         box = element.get("box")
         size = sorted(np.array(box[3:]) - box[:3]) if box else element["size"]
@@ -295,10 +300,10 @@ def problems(layout, gore, looks, more=(), room=ROOM):
             found.append(f"element {number}: bone only {min(size):.2f} thick, 0.6 is the least")
     alone = [(f"{'skinned, ' * skinned}{part} gone", [part] + ["skin"] * skinned, True)
              for part in layout["parts"] if part != "skin" for skinned in (False, True)]
-    alone += [stage for stage in more if stage not in STAGES]
+    alone += [stage for stage in more if stage not in usual]
     views = [(pose, *shape) for pose in layout["poses"] for shape in shapes(layout, looks)]
     for pose, shape, worn in views:
-        for stage, removed, drained in STAGES + alone:
+        for stage, removed, drained in usual + alone:
             faces = list(quads(layout, gore, pose, set(removed), drained, worn))
             at = np.array([f[0] for f in faces])
             low, high = at[..., 1].min(), at[..., 1].max()
