@@ -7,7 +7,7 @@
 hide.png is the mob's texture, from the vanilla jar or a resource pack. A stage is a number from 0 (fresh) to 5
 (cut 2), or the removed parts joined with "+". A view is pose:yaw:pitch, where yaw 180 looks at the side the carcass
 faces. --floor lists the lying elements that sink into the floor. --check looks for what STYLE.md forbids and can be
-measured, at every stage and in every pose, and exits with 1 if it finds any.
+measured, at every stage and with each part gone alone, in every pose. It exits with 1 if it finds any.
 
 The maths matches CarcassMesh.java, and the light is close to the game's, but the game decides how it looks.
 Needs numpy and Pillow.
@@ -225,14 +225,18 @@ def problems(layout, gore):
             found.append(f"element {number}: hide only {min(size):.2f} thick, 0.8 is the least")
         elif element.get("tile") in ("bone", "rib") and min(size) < 0.59:
             found.append(f"element {number}: bone only {min(size):.2f} thick, 0.6 is the least")
+    alone = [(f"{'skinned, ' * skinned}{part} gone", [part] + ["skin"] * skinned, True)
+             for part in layout["parts"] if part != "skin" for skinned in (False, True)]
     for pose in layout["poses"]:
-        for stage, removed, drained in STAGES:
+        for stage, removed, drained in STAGES + alone:
             faces = list(quads(layout, gore, pose, set(removed), drained))
             at = np.array([f[0] for f in faces])
             low, high = at[..., 1].min(), at[..., 1].max()
-            if pose == "lying" and not -0.5 <= low <= 0.5:
+            if (stage, removed, drained) in alone:
+                pass                                    # less of the animal, so its reach says nothing
+            elif pose == "lying" and not -0.5 <= low <= 0.5:
                 found.append(f"{stage} lying: its lowest point is at {low:.1f}, not between -0.5 and 0.5")
-            if pose == "hanging" and (low < -16 or high > 24):
+            elif pose == "hanging" and (low < -16 or high > 24):
                 found.append(f"{stage} hanging: from {low:.1f} to {high:.1f}, more than -16 to 24")
             normal = np.array([f[1] / np.linalg.norm(f[1]) for f in faces])
             along = np.einsum("ij,ij->i", normal, at[:, 0])
