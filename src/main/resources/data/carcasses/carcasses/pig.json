@@ -3,6 +3,7 @@
   "replaces": ["minecraft:porkchop", "minecraft:cooked_porkchop"],
   "stack_size": 16,
   "hitbox": {"lying": [16, 10], "hanging": [10, 16]},
+  "hanging_room": 2,
   "bleeding": {"tool_tags": ["carcasses:cleavers"], "seconds": 35, "wound": [0.1, 1, -2.2]},
   "cuts": [
     {

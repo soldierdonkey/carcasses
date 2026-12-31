@@ -4,5 +4,7 @@
   "carcass.carcasses.pig": "Pig Carcass",
   "carcasses.tooltip.drained": "Bled out",
   "carcasses.tooltip.cut": "Partly butchered",
-  "carcasses.hang.no_room": "Needs two free blocks below to hang"
+  "carcasses.hang.no_room.1": "Needs one free block below to hang",
+  "carcasses.hang.no_room.2": "Needs two free blocks below to hang",
+  "carcasses.hang.no_room.3": "Needs three free blocks below to hang"
 }

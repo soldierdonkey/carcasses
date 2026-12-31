@@ -72,7 +72,7 @@ public class CarcassBlockEntity extends BlockEntity {
         return ClientboundBlockEntityDataPacket.create(this);
     }
 
-    /** The model reaches up to a block out of its own block. */
+    /** The model reaches out of its own block: down by up to two blocks, for {@link Species#MAX_ROOM}. */
     @Override
     public AABB getRenderBoundingBox() {
         return new AABB(worldPosition).inflate(2);

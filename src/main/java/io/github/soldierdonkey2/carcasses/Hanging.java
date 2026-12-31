@@ -44,9 +44,10 @@ final class Hanging {
             return InteractionResult.FAIL;
         }
         BlockPos pos = context.getClickedPos().below();
-        if (!level.isEmptyBlock(pos) || !level.isEmptyBlock(pos.below())) {
+        int room = species.hangingRoom();
+        if (!BlockPos.betweenClosedStream(pos.below(room - 1), pos).allMatch(level::isEmptyBlock)) {
             if (!level.isClientSide) {
-                player.displayClientMessage(Component.translatable("carcasses.hang.no_room"), true);
+                player.displayClientMessage(Component.translatable("carcasses.hang.no_room." + room), true);
             }
             return InteractionResult.FAIL;
         }

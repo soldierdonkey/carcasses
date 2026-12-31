@@ -37,10 +37,16 @@ import java.util.stream.Stream;
  * from the bottom centre of the block, for a carcass facing north.
  */
 public record Species(ResourceLocation id, Predicate<EntityType<?>> entity, Predicate<ItemStack> replaces,
-        int stackSize, Map<CarcassPose, VoxelShape> hitboxes, Optional<Bleeding> bleeding,
+        int stackSize, Map<CarcassPose, VoxelShape> hitboxes, int hangingRoom, Optional<Bleeding> bleeding,
         Map<CarcassPose, List<Cut>> cuts, Looks looks) {
     public static final int MIN_STACK = 8;
     public static final int MAX_STACK = 16;
+    /**
+     * The most blocks a species can need below its support. For more, enlarge the box in which
+     * {@link CarcassBlockEntity} says it is drawn, and add a message to the language file: it has one for each number.
+     */
+    public static final int MAX_ROOM = 3;
+    private static final int DEFAULT_ROOM = 2;
 
     /** Bleeding out takes {@code ticks} once started with one of the tools. It drips from {@code wound}. */
     public record Bleeding(List<TagKey<Item>> tools, int ticks, Vec3 wound) {
@@ -105,6 +111,10 @@ public record Species(ResourceLocation id, Predicate<EntityType<?>> entity, Pred
         if (json.has("bleeding") && !hitboxes.containsKey(CarcassPose.HANGING)) {
             throw new JsonParseException("bleeding needs a hanging hitbox, as only a hanging carcass bleeds");
         }
+        if (json.has("hanging_room") && !hitboxes.containsKey(CarcassPose.HANGING)) {
+            Carcasses.LOGGER.warn("[Carcasses] {}: hanging_room does nothing, as it can't be hung without a hanging "
+                    + "hitbox", id);
+        }
         List<Predicate<ItemStack>> replaces = new ArrayList<>();
         for (JsonElement item : GsonHelper.getAsJsonArray(json, "replaces", new JsonArray())) {
             Predicate<Item> matches = match(id, BuiltInRegistries.ITEM, GsonHelper.convertToString(item, "item"));
@@ -116,18 +126,21 @@ public record Species(ResourceLocation id, Predicate<EntityType<?>> entity, Pred
             warnOfLateCuts(id, cuts.values(), looks.startsWithout().keySet());
         }
         return new Species(id, match(id, BuiltInRegistries.ENTITY_TYPE, GsonHelper.getAsString(json, "entity")),
-                stack -> replaces.stream().anyMatch(item -> item.test(stack)), stackSize(id, json),
-                Map.copyOf(hitboxes), bleeding(json, middles.get(CarcassPose.HANGING)), cuts, looks);
+                stack -> replaces.stream().anyMatch(item -> item.test(stack)),
+                limited(id, json, "stack_size", MAX_STACK, MIN_STACK, MAX_STACK), Map.copyOf(hitboxes),
+                limited(id, json, "hanging_room", DEFAULT_ROOM, 1, MAX_ROOM),
+                bleeding(json, middles.get(CarcassPose.HANGING)), cuts, looks);
     }
 
-    private static int stackSize(ResourceLocation id, JsonObject json) {
-        int wanted = GsonHelper.getAsInt(json, "stack_size", MAX_STACK);
-        int size = Mth.clamp(wanted, MIN_STACK, MAX_STACK);
-        if (size != wanted) {
-            Carcasses.LOGGER.warn("[Carcasses] {}: stack_size {} is not {} to {}, using {}", id, wanted, MIN_STACK,
-                    MAX_STACK, size);
+    /** A whole number from {@code min} to {@code max}. Any other number gives a warning and is brought into range. */
+    private static int limited(ResourceLocation id, JsonObject json, String key, int fallback, int min, int max) {
+        double wanted = GsonHelper.getAsDouble(json, key, fallback);
+        int number = (int) Mth.clamp(wanted, min, max);
+        if (number != wanted) {
+            Carcasses.LOGGER.warn("[Carcasses] {}: {} {} is not a whole number from {} to {}, using {}", id, key,
+                    json.get(key), min, max, number);
         }
-        return size;
+        return number;
     }
 
     private static Optional<Bleeding> bleeding(JsonObject json, Vec3 middle) {

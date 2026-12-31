@@ -3,6 +3,7 @@
   "replaces": ["minecraft:beef", "minecraft:cooked_beef", "minecraft:leather"],
   "stack_size": 16,
   "hitbox": {"lying": [16, 12], "hanging": [12, 16]},
+  "hanging_room": 2,
   "bleeding": {"tool_tags": ["carcasses:cleavers"], "seconds": 45, "wound": [0, -6, -2]},
   "cuts": [
     {

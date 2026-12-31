@@ -40,6 +40,7 @@ Everything is in datapack files, read again on `/reload`. To change one, put a f
 | `replaces` | Items taken out of the animal's drops: IDs or `#tags` | nothing is taken out |
 | `stack_size` | Carcasses in a stack, 8 to 16 | 16 |
 | `hitbox` | `[width, height]` in pixels for `lying` and `hanging`, each 1 to 16. A lying one stands on the bottom of the block, a hanging one hangs from the top. Without `hanging`, it can't be hung | `lying` is `[16, 12]` |
+| `hanging_room` | How many blocks below the chain or hook must be air to hang it, 1 to 3, its own block included. Checked only when it is hung: the lower ones stay free for other blocks. The hanging pose in the [layout](#drawing-carcasses) has to fit | 2 |
 | `bleeding` | `tool_tags`, `seconds`, and the `wound` it drips from. Needs a `hanging` hitbox, or the file is rejected | it can be cut at once |
 | `looks` | How one animal can differ from the next, such as its coat: [Looks](#looks) | all look the same |
 | `starts_without` | Parts it may have lost alive: [Looks](#looks) | a fresh carcass is whole |
