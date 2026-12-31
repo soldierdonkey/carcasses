@@ -554,7 +554,7 @@ def cut_wound(layout, pose, before, parts):
         return np.average([middle(joints, e) for e in faces], axis=0, weights=areas), "cut face"
 
     root = next(name for name, joint in layout["joints"].items() if "parent" not in joint)
-    left = [elements[n] for n in sorted(now) if elements[n]["joint"] == root and "hide" in elements[n]]
+    left = [elements[n] for n in sorted(now) if elements[n]["joint"] == root and elements[n].keys() & {"hide", "meat"}]
     if left:                                                    # a covering came off
         body = max(left, key=lambda e: deep(e["box"]))
         x0, y0, z0, x1, y1, _ = body["box"]
