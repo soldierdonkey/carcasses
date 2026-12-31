@@ -5,11 +5,12 @@
 Minecraft 1.20.1, Forge 47+.
 
 ### Added
-- Cow, pig and sheep carcasses, lying or hanging: whole, bled out, head off, skinned, and after the first and second cut. They wear the loaded texture of the animal.
-- Adult cows, pigs and sheep leave a carcass in place of their meat, leather and wool.
+- Cow, pig, sheep and rabbit carcasses, lying or hanging: whole, bled out, head off, skinned, and after each cut of meat but the last. They wear the loaded texture of the animal.
+- Adult cows, pigs, sheep and rabbits leave a carcass in place of their meat, leather, wool, hide and rabbit's foot.
 - A sheep carcass has wool in the sheep's colour. Shears take it off for 1 to 3 wool, at any time before the skin. A sheep sheared alive leaves a carcass without wool.
+- A rabbit carcass keeps its coat, the killer bunny's included. It needs only one free block to hang.
 - Carcasses can be hung from a chain, and give themselves back when broken.
-- Hanging carcasses bleed out, a cow in 45 seconds, a pig and a sheep in 35, and drained ones are cut up for loot in five cuts.
+- Hanging carcasses bleed out, a cow in 45 seconds, a pig and a sheep in 35 and a rabbit in 15, and drained ones are cut up for loot: five cuts, or four for a rabbit.
 - Species files: the rules of an animal are data, with its loot, tools, sounds and blood.
 - Species files can set how many free blocks a carcass needs to hang, one to three.
 - Species files can give a carcass a hitbox of up to three blocks in each direction. All of it can be clicked, bumped into and broken as one, and moved with Carry On.

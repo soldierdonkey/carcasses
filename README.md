@@ -6,12 +6,14 @@ Forge 1.20.1 mod by soldierdonkey2.
 
 ## What it does
 
-This is an early prototype with three animals. An adult cow, pig or sheep leaves a carcass in place of its meat, leather and wool. It is one block and item, `carcasses:carcass`, drawn whole, bled out and at each stage of being cut up. Lay it on the ground, or hang it by clicking the underside or side of a chain with it; it needs two free blocks below. Then:
+This is an early prototype with four animals. An adult cow, pig, sheep or rabbit leaves a carcass in place of its meat, leather, wool, hide and foot. It is one block and item, `carcasses:carcass`, drawn whole, bled out and at each stage of being cut up. Lay it on the ground, or hang it by clicking the underside or side of a chain with it; it needs two free blocks below, a rabbit only one. Then:
 
-1. Click it with an axe to bleed it. That takes 45 seconds for a cow and 35 for a pig or a sheep, and only works while it hangs. Progress is saved.
-2. Cut it up, hanging or on the ground: the head with an axe, the skin with shears, then three cuts of meat with an axe. Each click gives loot, and Looting works.
+1. Click it with an axe to bleed it. That takes 45 seconds for a cow, 35 for a pig or a sheep and 15 for a rabbit, and only works while it hangs. Progress is saved.
+2. Cut it up, hanging or on the ground: the head with an axe, the skin with shears, then three cuts of meat with an axe, or two for a rabbit. Each click gives loot, and Looting works.
 
 A sheep carcass wears its wool in its own colour. Shears take it off, for 1 to 3 wool, at any time before the skin: also before the sheep has bled out. The skin only comes off once the wool is gone. A sheep that was sheared alive leaves a carcass without wool.
+
+A rabbit carcass keeps its coat: any of the six, or the killer bunny's. A rabbit named `Toast` shows its real one. Its rear gives a rabbit's foot as often as killing a rabbit does in vanilla, 10% and 3% more for each level of Looting.
 
 At any stage a carcass can be broken and gives itself back as it is. One taken down half-bled has to bleed again from the start; what was cut off stays off. To get one with commands:
 
@@ -19,14 +21,15 @@ At any stage a carcass can be broken and gives itself back as it is. One taken d
 /give @p carcasses:carcass
 /give @p carcasses:carcass{BlockEntityTag:{Species:"carcasses:pig"}}
 /give @p carcasses:carcass{BlockEntityTag:{Species:"carcasses:sheep",Looks:{wool:"red"}}}
+/give @p carcasses:carcass{BlockEntityTag:{Species:"carcasses:rabbit",Looks:{coat:"black"}}}
 /setblock ~ ~ ~ carcasses:carcass[facing=north,pose=hanging]{Drained:1b,Removed:["head","skin"]}
 ```
 
-The third is for a species with [looks](#looks), such as the sheep; the cow and the pig have none.
+The third and fourth are for species with [looks](#looks), the sheep and the rabbit; the cow and the pig have none.
 
 The carcass wears whichever texture of the animal is loaded, at any resolution, as long as it keeps vanilla's layout.
 
-**With Butchery installed**, turn off its own carcasses of these animals (`"Cow Carcass" = false`, `"Pig Carcass" = false` and `"Sheep Carcass" = false` in `config/Butchery.toml`). Otherwise they leave both, and Butchery deletes beef and leather lying nearby.
+**With Butchery installed**, turn off its own carcasses of these animals (`"Cow Carcass" = false`, `"Pig Carcass" = false`, `"Sheep Carcass" = false` and `Rabbit = false` in `config/Butchery.toml`). Otherwise they leave both, and Butchery deletes beef and leather lying nearby.
 
 ## Configuration
 
@@ -86,7 +89,7 @@ Keep a box within 16 where the animal hardly reaches further: each extra block t
 
 ### Looks
 
-A look is something that differs between animals of one species, such as the coat of a rabbit. The species file says where the animal saves it and what to call each value:
+A look is something that differs between animals of one species, such as the coat of a [rabbit](src/main/resources/data/carcasses/carcasses/rabbit.json). The species file says where the animal saves it and what to call each value:
 
 ```json
 "looks": {
@@ -178,7 +181,7 @@ A `particle` is written as in the `/particle` command, options included. A sound
 
 | Tag | What it holds |
 | --- | --- |
-| `carcasses:cow`, `carcasses:pig`, `carcasses:sheep` (entity types) | The animals that leave a cow's, a pig's or a sheep's carcass |
+| `carcasses:cow`, `carcasses:pig`, `carcasses:sheep`, `carcasses:rabbit` (entity types) | The animals that leave a cow's, a pig's, a sheep's or a rabbit's carcass |
 | `carcasses:cleavers` (items) | Axes, and `#forge:cleaver` and `#c:cleaver` |
 | `carcasses:skinning_knives` (items) | Shears, and `#forge:tools/knives`, `#forge:skinning_knives` and `#c:skinning_knives` |
 | `carcasses:hanging_supports` (blocks) | Chains, and Butchery's hook and rope if it is installed |

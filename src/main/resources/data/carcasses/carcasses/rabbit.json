@@ -1,0 +1,44 @@
+{
+  "entity": "#carcasses:rabbit",
+  "replaces": ["minecraft:rabbit", "minecraft:cooked_rabbit", "minecraft:rabbit_hide", "minecraft:rabbit_foot"],
+  "stack_size": 16,
+  "hitbox": {"lying": [12, 5], "hanging": [6, 10]},
+  "hanging_room": 1,
+  "looks": {
+    "coat": {
+      "nbt": "RabbitType",
+      "names": {"0": "brown", "1": "white", "2": "black", "3": "white_splotched", "4": "gold", "5": "salt", "99": "evil"},
+      "default": "brown"
+    }
+  },
+  "bleeding": {"tool_tags": ["carcasses:cleavers"], "seconds": 15, "wound": [0.1, 10.5, -1]},
+  "cuts": [
+    {
+      "parts": ["head"],
+      "tool_tags": ["carcasses:cleavers"],
+      "loot_table": "carcasses:rabbit/head",
+      "wound": {"lying": [3.7, 1.4, 0.1], "hanging": [0.1, 10, 0.5]}
+    },
+    {
+      "parts": ["skin"],
+      "after": ["head"],
+      "tool_tags": ["carcasses:skinning_knives"],
+      "loot_table": "carcasses:rabbit/skin",
+      "wound": {"lying": [-1.7, 1.7, 0.3], "hanging": [0, 15.4, -1]}
+    },
+    {
+      "parts": ["shoulder", "right_foreleg", "left_foreleg"],
+      "after": ["head", "skin"],
+      "tool_tags": ["carcasses:cleavers"],
+      "loot_table": "carcasses:rabbit/front",
+      "wound": {"lying": [0.2, 1.8, 1.4], "hanging": [0, 13.8, 0.4]}
+    },
+    {
+      "parts": ["rump", "right_hindleg", "left_hindleg"],
+      "after": ["shoulder", "right_foreleg", "left_foreleg"],
+      "tool_tags": ["carcasses:cleavers"],
+      "loot_table": "carcasses:rabbit/rear",
+      "wound": {"lying": [-2, 1.8, 1.4], "hanging": [0, 15.9, 0.1]}
+    }
+  ]
+}
