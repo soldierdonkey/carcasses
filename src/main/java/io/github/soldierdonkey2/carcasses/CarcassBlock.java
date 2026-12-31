@@ -1,5 +1,6 @@
 package io.github.soldierdonkey2.carcasses;
 
+import io.github.soldierdonkey2.carcasses.client.LargeCarcasses;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -35,10 +36,12 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraftforge.client.extensions.common.IClientBlockExtensions;
 
 import javax.annotation.Nullable;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /** A dead animal, lying or hanging. It faces the way its belly points. The model reaches outside the block. */
 public class CarcassBlock extends BaseEntityBlock {
@@ -53,6 +56,12 @@ public class CarcassBlock extends BaseEntityBlock {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH)
                 .setValue(POSE, CarcassPose.LYING));
+    }
+
+    /** Only called on the client. */
+    @Override
+    public void initializeClient(Consumer<IClientBlockExtensions> consumer) {
+        consumer.accept(LargeCarcasses.BITS);
     }
 
     @Override

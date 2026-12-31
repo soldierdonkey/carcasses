@@ -1,5 +1,6 @@
 package io.github.soldierdonkey2.carcasses;
 
+import io.github.soldierdonkey2.carcasses.client.LargeCarcasses;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -24,11 +25,13 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraftforge.client.extensions.common.IClientBlockExtensions;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.level.BlockEvent;
 
 import javax.annotation.Nullable;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * An invisible block that fills a part of a carcass larger than one block. Its state says where the carcass is; all data
@@ -47,6 +50,12 @@ public class CarcassExtraBlock extends Block {
     public CarcassExtraBlock(Properties properties) {
         super(properties);
         registerDefaultState(at(BlockPos.ZERO));
+    }
+
+    /** Only called on the client. */
+    @Override
+    public void initializeClient(Consumer<IClientBlockExtensions> consumer) {
+        consumer.accept(LargeCarcasses.BITS);
     }
 
     @Override
