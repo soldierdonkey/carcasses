@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 """Draws a carcass layout without the game: every stage from several angles, on one sheet.
 
-    python3 tools/preview_layout.py <hide.png> <sheet.png> [--layout cow.json] [--stages 0,3,head+middle]
+    python3 tools/preview_layout.py <hide.png> <sheet.png> [--layout cow.json] [--stages 0,3,head+middle,fresh+wool]
         [--look coat=black] [--texture wool=sheep_fur.png]
         [--size 320] [--views lying:180:-30,hanging:180:-5] [--floor] [--check]
 
 hide.png is the mob's texture, from the vanilla jar or a resource pack, for the look that is drawn. --look picks one of
 the layout's looks, and can be repeated; without it the first name of each counts. --texture gives the picture of a
 texture that the layout has under 'textures'. A stage is a number from 0 (fresh) to 5 (cut 2), or the removed parts
-joined with "+". A view is pose:yaw:pitch, where yaw 180 looks at the side the carcass faces. --floor lists the lying
-elements that sink into the floor. --check looks for what STYLE.md forbids and can be measured, at every stage and with
-each part gone alone, in every pose, and with every look that a 'when' names. It exits with 1 if it finds any.
+joined with "+", with "fresh" first if it hasn't bled. A view is pose:yaw:pitch, where yaw 180 looks at the side the
+carcass faces. --floor lists the lying elements that sink into the floor. --check looks for what STYLE.md forbids and
+can be measured, at stages 0 to 5, with each part gone alone and at the stages given, in every pose, and with every look
+that a 'when' names. It exits with 1 if it finds any.
 
 The maths matches CarcassMesh.java, and the light is close to the game's, but the game decides how it looks.
 Needs numpy and Pillow.
@@ -32,6 +33,21 @@ FORE = ["head", "skin", "shoulder", "right_foreleg", "left_foreleg"]
 STAGES = [("fresh", [], False), ("drained", [], True), ("head off", FORE[:1], True), ("skinned", FORE[:2], True),
           ("cut 1", FORE, True), ("cut 2", FORE + ["middle"], True)]
 SKY, FLOOR, GROUT = (112, 128, 140), (122, 118, 110, 255), (100, 97, 90, 255)
+
+
+def stage(text, layout):
+    """A name, the removed parts and whether it has bled, of a stage given as 3, head+skin or fresh+wool."""
+    if text.isdigit():
+        if int(text) >= len(STAGES):
+            raise SystemExit(f"there is no stage {text}; the last is {len(STAGES) - 1}")
+        return STAGES[int(text)]
+    parts = text.split("+")
+    drained = parts[0] != "fresh"
+    parts = parts if drained else parts[1:]
+    for part in parts:
+        if part not in layout["parts"]:
+            raise SystemExit(f"--stages: {part!r} is no part of the layout; it has {', '.join(layout['parts'])}")
+    return text, parts, drained
 
 
 def in_palette(gore, layout):
@@ -247,8 +263,8 @@ def shapes(layout, looks):
                 yield f"{look}={name}, ", looks | {look: name}
 
 
-def problems(layout, gore, looks):
-    """What STYLE.md forbids, as far as it can be measured."""
+def problems(layout, gore, looks, more=()):
+    """What STYLE.md forbids, as far as it can be measured. `more` are stages to check beside the usual ones."""
     found = []
     for number, element in enumerate(layout["elements"]):
         box = element.get("box")
@@ -261,6 +277,7 @@ def problems(layout, gore, looks):
             found.append(f"element {number}: bone only {min(size):.2f} thick, 0.6 is the least")
     alone = [(f"{'skinned, ' * skinned}{part} gone", [part] + ["skin"] * skinned, True)
              for part in layout["parts"] if part != "skin" for skinned in (False, True)]
+    alone += [stage for stage in more if stage not in STAGES]
     views = [(pose, *shape) for pose in layout["poses"] for shape in shapes(layout, looks)]
     for pose, shape, worn in views:
         for stage, removed, drained in STAGES + alone:
@@ -372,7 +389,7 @@ def main():
     for name, path in extra.items():
         textures[f"hide {name}"] = load(path), layout["textures"][name]["texture_size"]
     looks = chosen(layout, args.look)
-    stages = [STAGES[int(s)] if s.isdigit() else (s, s.split("+"), True) for s in args.stages.split(",")]
+    stages = [stage(text, layout) for text in args.stages.split(",")]
     views = [(v.split(":")[0], *map(float, v.split(":")[1:])) for v in args.views.split(",")]
 
     sheet = Image.new("RGB", (args.size * len(stages), args.size * len(views)))
@@ -397,7 +414,7 @@ def main():
     sheet.save(args.sheet)
     print("wrote", args.sheet)
     if args.check:
-        found = problems(layout, gore, looks)
+        found = problems(layout, gore, looks, stages)
         print("\n".join(found) or "check: nothing found")
         raise SystemExit(1 if found else 0)
 

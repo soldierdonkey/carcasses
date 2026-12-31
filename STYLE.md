@@ -260,10 +260,13 @@ A palette changes the meat, its dark seams, the thin fat and, slightly, the thic
 | Close up, from the front, the head and behind | `--size 900 --stages 1,3 --views lying:150:-20,lying:20:-35,lying:100:-10` |
 | Hanging, front and back | `--size 900 --stages 1,5 --views hanging:200:0,hanging:0:0` |
 | Each part gone alone | `--stages head,right_foreleg,left_foreleg,shoulder,middle,right_hindleg,left_hindleg,rump`, and the same with `skin+` before each |
+| Stages with a part that can go [before bleeding](README.md#species-files) | `--check --stages fresh+wool,wool,wool+head`, and `wool+` before each later stage |
 | Each name of a [look](README.md#drawing-looks) that has its own texture, tint or shape | `--look coat=black`, with that name's texture as `mob.png` |
 | The same views of the cow | to compare |
 
 The pictures in this guide are made by [`gen_style_pictures.py`](tools/gen_style_pictures.py) with a plain cow texture of our own. Pictures made with a mob's real texture stay out of the repo.
+
+If a part can go before bleeding, draw what is under it with `!wool` alone, not with `drained`: the carcass may still be fresh. Blood there does ask for `drained`, unless the cut itself bleeds.
 
 ## Checklist
 
