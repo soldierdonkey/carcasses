@@ -9,6 +9,7 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.level.storage.loot.predicates.LootItemConditionType;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.AddReloadListenerEvent;
@@ -45,9 +46,10 @@ public class Carcasses {
      * solid, and water would wash it away.
      */
     public static final RegistryObject<CarcassBlock> CARCASS = BLOCKS.register("carcass",
-            () -> new CarcassBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED)
-                    .strength(1, 10).sound(SoundType.HONEY_BLOCK).noOcclusion().noLootTable()
-                    .dynamicShape().forceSolidOn()));
+            () -> new CarcassBlock(flesh()));
+    /** Has no item. A carcass places these itself where its hitbox reaches out of its block. */
+    public static final RegistryObject<CarcassExtraBlock> CARCASS_EXTRA = BLOCKS.register("carcass_extra",
+            () -> new CarcassExtraBlock(flesh().pushReaction(PushReaction.BLOCK).randomTicks()));
     public static final RegistryObject<CarcassItem> CARCASS_ITEM = ITEMS.register("carcass",
             () -> new CarcassItem(CARCASS.get(), new Item.Properties().stacksTo(16)));
     public static final RegistryObject<BlockEntityType<CarcassBlockEntity>> CARCASS_ENTITY = BLOCK_ENTITIES.register(
@@ -65,8 +67,18 @@ public class Carcasses {
         Network.register();
         MinecraftForge.EVENT_BUS.addListener(Carcasses::addReloadListeners);
         MinecraftForge.EVENT_BUS.addListener(Network::sendSpecies);
+        MinecraftForge.EVENT_BUS.addListener(CarcassBlockEntity::speciesChanged);
+        MinecraftForge.EVENT_BUS.addListener(CarcassExtraBlock::onBreak);
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, AnimalDrops::drops);
         LOGGER.info("{} loaded", MOD_ID);
+    }
+
+    /** Even where a carcass fills a whole block, it doesn't act like one: nobody suffocates in it or spawns on it. */
+    private static BlockBehaviour.Properties flesh() {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).strength(1, 10)
+                .sound(SoundType.HONEY_BLOCK).noOcclusion().noLootTable().dynamicShape().forceSolidOn()
+                .isValidSpawn((state, level, pos, entity) -> false).isRedstoneConductor((state, level, pos) -> false)
+                .isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false);
     }
 
     private static void addReloadListeners(AddReloadListenerEvent event) {

@@ -14,11 +14,10 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.shapes.VoxelShape;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.EnumMap;
 import java.util.HashSet;
@@ -37,7 +36,7 @@ import java.util.stream.Stream;
  * from the bottom centre of the block, for a carcass facing north.
  */
 public record Species(ResourceLocation id, Predicate<EntityType<?>> entity, Predicate<ItemStack> replaces,
-        int stackSize, Map<CarcassPose, VoxelShape> hitboxes, int hangingRoom, Optional<Bleeding> bleeding,
+        int stackSize, Map<CarcassPose, Hitbox> hitboxes, int hangingRoom, Optional<Bleeding> bleeding,
         Map<CarcassPose, List<Cut>> cuts, Looks looks) {
     public static final int MIN_STACK = 8;
     public static final int MAX_STACK = 16;
@@ -92,20 +91,20 @@ public record Species(ResourceLocation id, Predicate<EntityType<?>> entity, Pred
 
     static Species parse(ResourceLocation id, JsonObject json) {
         Map<CarcassPose, Vec3> middles = new EnumMap<>(CarcassPose.class);
-        Map<CarcassPose, VoxelShape> hitboxes = new EnumMap<>(CarcassPose.class);
+        Map<CarcassPose, Hitbox> hitboxes = new EnumMap<>(CarcassPose.class);
+        double hangingHeight = 0;
         JsonObject sizes = GsonHelper.getAsJsonObject(json, "hitbox", new JsonObject());
         for (CarcassPose pose : CarcassPose.values()) {
             boolean lying = pose == CarcassPose.LYING;
             double[] size = lying ? new double[] {16, 12} : new double[] {16, 16};
             if (sizes.has(pose.getSerializedName())) {
-                size = numbers(sizes, pose.getSerializedName(), 2);
+                size = size(id, sizes, pose.getSerializedName());
             }
-            double side = (16 - Mth.clamp(size[0], 1, 16)) / 2;
-            double height = Mth.clamp(size[1], 1, 16);
-            double bottom = lying ? 0 : 16 - height; // it hangs from the top of its block
-            middles.put(pose, new Vec3(0, bottom + height / 2, 0));
+            double height = size[1];
+            middles.put(pose, new Vec3(0, lying ? height / 2 : 16 - height / 2, 0));
             if (lying || sizes.has(pose.getSerializedName())) {
-                hitboxes.put(pose, Block.box(side, bottom, side, 16 - side, bottom + height, 16 - side));
+                hitboxes.put(pose, new Hitbox(size[0], height, size.length > 2 ? size[2] : size[0], !lying));
+                hangingHeight = lying ? 0 : height;
             }
         }
         if (json.has("bleeding") && !hitboxes.containsKey(CarcassPose.HANGING)) {
@@ -128,8 +127,38 @@ public record Species(ResourceLocation id, Predicate<EntityType<?>> entity, Pred
         return new Species(id, match(id, BuiltInRegistries.ENTITY_TYPE, GsonHelper.getAsString(json, "entity")),
                 stack -> replaces.stream().anyMatch(item -> item.test(stack)),
                 limited(id, json, "stack_size", MAX_STACK, MIN_STACK, MAX_STACK), Map.copyOf(hitboxes),
-                limited(id, json, "hanging_room", DEFAULT_ROOM, 1, MAX_ROOM),
+                room(id, json, hangingHeight),
                 bleeding(json, middles.get(CarcassPose.HANGING)), cuts, looks);
+    }
+
+    /** The room it asks for, but never less than its hanging hitbox takes. */
+    private static int room(ResourceLocation id, JsonObject json, double hangingHeight) {
+        int room = limited(id, json, "hanging_room", DEFAULT_ROOM, 1, MAX_ROOM);
+        int needed = Mth.ceil(hangingHeight / 16);
+        if (room >= needed) {
+            return room;
+        }
+        if (json.has("hanging_room")) {
+            Carcasses.LOGGER.warn("[Carcasses] {}: its hanging hitbox takes more than hanging_room {}, using {}", id,
+                    room, needed);
+        }
+        return needed;
+    }
+
+    /** Width, height and maybe length of a hitbox. One out of range gives a warning and is brought into range. */
+    private static double[] size(ResourceLocation id, JsonObject sizes, String pose) {
+        double[] size = numbers(sizes, pose, 2, 3);
+        boolean fits = true;
+        for (int i = 0; i < size.length; i++) {
+            double wanted = size[i];
+            size[i] = Mth.clamp(wanted, 1, Hitbox.MOST);
+            fits &= size[i] == wanted;
+        }
+        if (!fits) {
+            Carcasses.LOGGER.warn("[Carcasses] {}: hitbox {} {} is not from 1 to {}, using {}", id, pose,
+                    sizes.get(pose), (int) Hitbox.MOST, Arrays.toString(size));
+        }
+        return size;
     }
 
     /** A whole number from {@code min} to {@code max}. Any other number gives a warning and is brought into range. */
@@ -283,17 +312,17 @@ public record Species(ResourceLocation id, Predicate<EntityType<?>> entity, Pred
         if (!json.has(key)) {
             return fallback;
         }
-        double[] point = numbers(json, key, 3);
+        double[] point = numbers(json, key, 3, 3);
         return new Vec3(point[0], point[1], point[2]);
     }
 
-    private static double[] numbers(JsonObject json, String key, int count) {
+    private static double[] numbers(JsonObject json, String key, int least, int most) {
         JsonArray array = GsonHelper.getAsJsonArray(json, key);
-        if (array.size() != count) {
-            throw new JsonParseException(key + " needs " + count + " numbers");
+        if (array.size() < least || array.size() > most) {
+            throw new JsonParseException(key + " needs " + (least == most ? "" : least + " or ") + most + " numbers");
         }
-        double[] numbers = new double[count];
-        for (int i = 0; i < count; i++) {
+        double[] numbers = new double[array.size()];
+        for (int i = 0; i < numbers.length; i++) {
             numbers[i] = GsonHelper.convertToDouble(array.get(i), key);
         }
         return numbers;

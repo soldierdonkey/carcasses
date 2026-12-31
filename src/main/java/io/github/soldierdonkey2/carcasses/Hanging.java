@@ -16,9 +16,11 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraftforge.common.util.BlockSnapshot;
 import net.minecraftforge.event.ForgeEventFactory;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /** Hanging a carcass from a hook, rope or chain. */
 final class Hanging {
@@ -45,23 +47,28 @@ final class Hanging {
         }
         BlockPos pos = context.getClickedPos().below();
         int room = species.hangingRoom();
-        if (!BlockPos.betweenClosedStream(pos.below(room - 1), pos).allMatch(level::isEmptyBlock)) {
+        if (!BlockPos.betweenClosedStream(pos.below(room - 1), pos).allMatch(place -> isEmpty(level, place))) {
             if (!level.isClientSide) {
                 player.displayClientMessage(Component.translatable("carcasses.hang.no_room." + room), true);
             }
             return InteractionResult.FAIL;
         }
-        VoxelShape shape = species.hitboxes().get(CarcassPose.HANGING);
-        if (!level.isUnobstructed(null, shape.move(pos.getX(), pos.getY(), pos.getZ()))
-                || !player.mayUseItemAt(pos, Direction.DOWN, stack)) {
+        Direction facing = support.getOptionalValue(BlockStateProperties.HORIZONTAL_FACING)
+                .orElse(player.getDirection().getOpposite());
+        Hitbox hitbox = species.hitboxes().get(CarcassPose.HANGING);
+        if (!hitbox.fits(level, pos, facing, place -> isEmpty(level, place))) {
+            if (!level.isClientSide) {
+                player.displayClientMessage(Component.translatable("carcasses.hang.no_space"), true);
+            }
+            return InteractionResult.FAIL;
+        }
+        if (!hitbox.isUnobstructed(level, pos, facing) || !player.mayUseItemAt(pos, Direction.DOWN, stack)) {
             return InteractionResult.FAIL;
         }
         if (level instanceof ServerLevel server) {
-            Direction facing = support.getOptionalValue(BlockStateProperties.HORIZONTAL_FACING)
-                    .orElse(player.getDirection().getOpposite());
             BlockState block = Carcasses.CARCASS.get().defaultBlockState()
                     .setValue(CarcassBlock.POSE, CarcassPose.HANGING).setValue(CarcassBlock.FACING, facing);
-            if (!hang(server, pos, block, state, player)) {
+            if (!hang(server, pos, block, state, hitbox, player)) {
                 return InteractionResult.FAIL;
             }
             if (!player.getAbilities().instabuild) {
@@ -71,19 +78,30 @@ final class Hanging {
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
-    private static boolean hang(ServerLevel level, BlockPos pos, BlockState block, CarcassState state,
+    private static boolean isEmpty(Level level, BlockPos pos) {
+        return level.isEmptyBlock(pos) || CarcassExtraBlock.isLeftover(level, pos);
+    }
+
+    private static boolean hang(ServerLevel level, BlockPos pos, BlockState block, CarcassState state, Hitbox hitbox,
             Player player) {
-        BlockSnapshot before = BlockSnapshot.create(level.dimension(), level, pos);
-        if (!level.setBlock(pos, block, Block.UPDATE_ALL_IMMEDIATE)) {
-            return false;
+        List<BlockSnapshot> before = new ArrayList<>();
+        before.add(BlockSnapshot.create(level.dimension(), level, pos));
+        for (BlockPos place : hitbox.extras(block.getValue(CarcassBlock.FACING)).keySet()) {
+            before.add(BlockSnapshot.create(level.dimension(), level, pos.offset(place)));
         }
-        // Item.useOn reports a placed block to other mods by itself, but this runs before it.
-        if (ForgeEventFactory.onBlockPlace(player, before, Direction.DOWN)) {
-            before.restore(true, false);
+        if (!level.setBlock(pos, block, Block.UPDATE_ALL_IMMEDIATE)) {
             return false;
         }
         if (level.getBlockEntity(pos) instanceof CarcassBlockEntity carcass) {
             carcass.setState(state);
+            CarcassExtraBlock.fill(level, pos, block, carcass);
+        }
+        // Item.useOn reports a placed block to other mods by itself, but this runs before it.
+        if (before.size() == 1 ? ForgeEventFactory.onBlockPlace(player, before.get(0), Direction.DOWN)
+                : ForgeEventFactory.onMultiBlockPlace(player, before, Direction.DOWN)) {
+            // The carcass's own block first: its extra blocks go with it, and then get back what they replaced.
+            before.forEach(snapshot -> snapshot.restore(true, false));
+            return false;
         }
         CarcassEffects.hang(level, pos);
         level.gameEvent(GameEvent.BLOCK_PLACE, pos, GameEvent.Context.of(player, block));

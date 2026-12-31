@@ -1,5 +1,6 @@
 {
   "block.carcasses.carcass": "Carcass",
+  "block.carcasses.carcass_extra": "Carcass",
   "carcass.carcasses.cow": "Cow Carcass",
   "carcass.carcasses.pig": "Pig Carcass",
   "carcass.carcasses.sheep": "Sheep Carcass",
@@ -24,5 +25,7 @@
   "carcasses.tooltip.cut": "Partly butchered",
   "carcasses.hang.no_room.1": "Needs one free block below to hang",
   "carcasses.hang.no_room.2": "Needs two free blocks below to hang",
-  "carcasses.hang.no_room.3": "Needs three free blocks below to hang"
+  "carcasses.hang.no_room.3": "Needs three free blocks below to hang",
+  "carcasses.hang.no_space": "Needs more free space around it to hang",
+  "carcasses.lay.no_space": "Needs more free space to lie here"
 }

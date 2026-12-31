@@ -3,17 +3,22 @@ package io.github.soldierdonkey2.carcasses;
 import io.github.soldierdonkey2.carcasses.client.CarcassItemRenderer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.locale.Language;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 
 import javax.annotation.Nullable;
@@ -59,6 +64,31 @@ public class CarcassItem extends BlockItem {
         List<String> gone = state.removed().stream().sorted().map(part -> name + ".without." + part).toList();
         keys.addAll(gone.stream().allMatch(Language.getInstance()::has) ? gone : List.of("carcasses.tooltip.cut"));
         keys.forEach(key -> lines.add(Component.translatable(key).withStyle(ChatFormatting.GRAY)));
+    }
+
+    /** All of it needs room, not only its own block. What is in the way is named, as it may be out of sight. */
+    @Override
+    protected boolean canPlace(BlockPlaceContext context, BlockState state) {
+        if (!super.canPlace(context, state)) {
+            return false;
+        }
+        Species species = SpeciesFiles.get(CarcassState.of(context.getItemInHand()).species());
+        return species == null || hasRoomToLie(species.hitboxes().get(CarcassPose.LYING), context.getLevel(),
+                context.getClickedPos(), state.getValue(CarcassBlock.FACING), context.getPlayer());
+    }
+
+    /** Whether a carcass can be laid down here. If blocks are in the way, the player is told. */
+    static boolean hasRoomToLie(Hitbox hitbox, Level level, BlockPos pos, Direction facing, @Nullable Player player) {
+        if (!hitbox.isLarge()) {
+            return true;
+        }
+        if (!hitbox.fits(level, pos, facing, place -> CarcassExtraBlock.isFree(level, place))) {
+            if (player != null && !level.isClientSide) {
+                player.displayClientMessage(Component.translatable("carcasses.lay.no_space"), true);
+            }
+            return false;
+        }
+        return hitbox.isUnobstructed(level, pos, facing);
     }
 
     /** Asked for very often, so it only reads the species. */

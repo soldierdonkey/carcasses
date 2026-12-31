@@ -41,8 +41,8 @@ Everything is in datapack files, read again on `/reload`. To change one, put a f
 | `entity` | The entity that leaves it: an ID, or a `#tag` | the file is rejected |
 | `replaces` | Items taken out of the animal's drops: IDs or `#tags` | nothing is taken out |
 | `stack_size` | Carcasses in a stack, 8 to 16 | 16 |
-| `hitbox` | `[width, height]` in pixels for `lying` and `hanging`, each 1 to 16. A lying one stands on the bottom of the block, a hanging one hangs from the top. Without `hanging`, it can't be hung | `lying` is `[16, 12]` |
-| `hanging_room` | How many blocks below the chain or hook must be air to hang it, 1 to 3, its own block included. Checked only when it is hung: the lower ones stay free for other blocks. The hanging pose in the [layout](#drawing-carcasses) has to fit | 2 |
+| `hitbox` | The space it fills, for `lying` and `hanging`: `[width, height]` or `[width, height, length]` in pixels, each 1 to 48. See [Hitbox](#hitbox). Without `hanging`, it can't be hung | `lying` is `[16, 12]` |
+| `hanging_room` | How many blocks below the chain or hook must be air to hang it, 1 to 3, its own block included. Checked only when it is hung: the lower ones stay free for other blocks. The hanging pose in the [layout](#drawing-carcasses) has to fit. If the hanging `hitbox` is taller, that counts instead | 2 |
 | `bleeding` | `tool_tags`, `seconds`, and the `wound` it drips from. Needs a `hanging` hitbox, or the file is rejected | it can be cut at once |
 | `looks` | How one animal can differ from the next, such as its coat: [Looks](#looks) | all look the same |
 | `starts_without` | Parts it may have lost alive: [Looks](#looks) | a fresh carcass is whole |
@@ -65,6 +65,23 @@ An animal with `bleeding` has to bleed out first, except for cuts with `before_b
 A wound is `[x, y, z]` in pixels from the bottom centre of the block, for a carcass that faces north, with y up. It has to follow the pose in the layout file; [`fit_layout.py wounds`](#drawing-carcasses) works it out.
 
 A mistake in a file is logged as an error, and only that species is left out.
+
+### Hitbox
+
+`hitbox` is what can be clicked and bumped into. The width is measured the way the carcass faces (its belly), the length across it, which is along the spine of a lying one. Without a length it is as long as it is wide. The box is in the middle of the block; a lying one stands on the bottom of it, a hanging one hangs from the top.
+
+```json
+"hitbox": {"lying": [16, 16, 40], "hanging": [16, 32]}
+```
+
+Up to 16 in each direction, the carcass is a single block. A larger one also fills the blocks that the box reaches into, 1 further to each side and 2 further up or down, with invisible extra blocks (`carcasses:carcass_extra`). They have no item and no data. A click on one, or breaking one, counts for the whole carcass.
+
+- **Room:** to lay it down, those blocks must be free, or hold something that a placed block replaces, such as grass or snow. To hang it, they must be air. Otherwise nothing happens, and the action bar says so.
+- **Placed without asking,** by a command or another mod: it gets its extra blocks on the next tick. If something is in the way of one, it breaks and drops itself.
+- **When a file changes** and the carcass stands there already, it gets the blocks it now needs where there is room, and stays in any case.
+- **If something else takes an extra block away,** such as an explosion or `/fill`, the carcass breaks and drops itself. Overwriting the carcass's own block by command removes all of it, without an item, as with any block.
+
+Keep a box within 16 where the animal hardly reaches further: each extra block takes space from the player.
 
 ### Looks
 

@@ -3,6 +3,7 @@ package io.github.soldierdonkey2.carcasses;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -27,6 +28,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
@@ -36,6 +38,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 import javax.annotation.Nullable;
 import java.util.List;
+import java.util.Map;
 
 /** A dead animal, lying or hanging. It faces the way its belly points. The model reaches outside the block. */
 public class CarcassBlock extends BaseEntityBlock {
@@ -69,19 +72,30 @@ public class CarcassBlock extends BaseEntityBlock {
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        CarcassPose pose = state.getValue(POSE);
-        VoxelShape shape = null;
-        if (level.getBlockEntity(pos) instanceof CarcassBlockEntity carcass) {
-            Species species = SpeciesFiles.get(carcass.state().species());
-            shape = species == null ? null : species.hitboxes().get(pose);
+        Hitbox hitbox = level.getBlockEntity(pos) instanceof CarcassBlockEntity carcass ? carcass.hitbox(state) : null;
+        if (hitbox != null) {
+            return hitbox.own(state.getValue(FACING));
         }
-        return shape != null ? shape : pose == CarcassPose.HANGING ? HANGING : LYING;
+        return state.getValue(POSE) == CarcassPose.HANGING ? HANGING : LYING;
+    }
+
+    /** Mobs try to walk over a carcass in one block, as over a slab, but around a larger one. */
+    @Override
+    public boolean isPathfindable(BlockState state, BlockGetter level, BlockPos pos, PathComputationType type) {
+        Hitbox hitbox = level.getBlockEntity(pos) instanceof CarcassBlockEntity carcass ? carcass.hitbox(state) : null;
+        return (hitbox == null || !hitbox.isLarge()) && super.isPathfindable(state, level, pos, type);
     }
 
     /** No carcass blocks light. The default asks for the shape, which light can't read from another thread. */
     @Override
     public boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
         return true;
+    }
+
+    /** Nor does it darken the corners of blocks beside it, even where it fills its block. */
+    @Override
+    public float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) {
+        return 1;
     }
 
     /** Turns a point given for a carcass facing north, in pixels, into a place in the world, as the renderer does. */
@@ -131,12 +145,43 @@ public class CarcassBlock extends BaseEntityBlock {
         return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
     }
 
-    /** The server does this itself. The client would show a whole, fresh carcass until the server's data arrives. */
+    /**
+     * The server has read the item's data by now, and adds the extra blocks. They are part of the same placing for other
+     * mods, which can undo all of it. The client only takes over the data: it would show a whole, fresh carcass until
+     * the server's arrives.
+     */
     @Override
-    public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
-        if (level.isClientSide && level.getBlockEntity(pos) instanceof CarcassBlockEntity carcass) {
-            carcass.setState(CarcassState.of(stack));
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer,
+            ItemStack stack) {
+        if (level.getBlockEntity(pos) instanceof CarcassBlockEntity carcass) {
+            if (level instanceof ServerLevel server) {
+                CarcassExtraBlock.fill(server, pos, state, carcass);
+            } else {
+                carcass.setState(CarcassState.of(stack));
+            }
         }
+    }
+
+    @Override
+    public void onPlace(BlockState state, Level level, BlockPos pos, BlockState before, boolean moving) {
+        CarcassBlockEntity.placed(level, pos);
+    }
+
+    @Override
+    public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        if (level.getBlockEntity(pos) instanceof CarcassBlockEntity carcass) {
+            carcass.checkExtras(level, state);
+        }
+    }
+
+    /** However it goes, its extra blocks go with it. They drop nothing. Its data may already be gone here. */
+    @Override
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moving) {
+        if (!now.is(this)) {
+            CarcassBlockEntity.settle(level, pos);
+            CarcassExtraBlock.clear(level, pos, Map.of());
+        }
+        super.onRemove(state, level, pos, now, moving);
     }
 
     @Override
