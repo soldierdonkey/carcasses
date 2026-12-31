@@ -6,25 +6,27 @@ Forge 1.20.1 mod by soldierdonkey2.
 
 ## What it does
 
-This is an early prototype with two animals. An adult cow or pig leaves a carcass in place of its meat and leather. It is one block and item, `carcasses:carcass`, drawn whole, bled out and at each stage of being cut up. Lay it on the ground, or hang it by clicking the underside or side of a chain with it; it needs two free blocks below. Then:
+This is an early prototype with three animals. An adult cow, pig or sheep leaves a carcass in place of its meat, leather and wool. It is one block and item, `carcasses:carcass`, drawn whole, bled out and at each stage of being cut up. Lay it on the ground, or hang it by clicking the underside or side of a chain with it; it needs two free blocks below. Then:
 
-1. Click it with an axe to bleed it. That takes 45 seconds for a cow and 35 for a pig, and only works while it hangs. Progress is saved.
+1. Click it with an axe to bleed it. That takes 45 seconds for a cow and 35 for a pig or a sheep, and only works while it hangs. Progress is saved.
 2. Cut it up, hanging or on the ground: the head with an axe, the skin with shears, then three cuts of meat with an axe. Each click gives loot, and Looting works.
+
+A sheep carcass wears its wool in its own colour. Shears take it off, for 1 to 3 wool, at any time before the skin: also before the sheep has bled out. The skin only comes off once the wool is gone. A sheep that was sheared alive leaves a carcass without wool.
 
 At any stage a carcass can be broken and gives itself back as it is. One taken down half-bled has to bleed again from the start; what was cut off stays off. To get one with commands:
 
 ```
 /give @p carcasses:carcass
 /give @p carcasses:carcass{BlockEntityTag:{Species:"carcasses:pig"}}
-/give @p carcasses:carcass{BlockEntityTag:{Species:"example:rabbit",Looks:{coat:"black"}}}
+/give @p carcasses:carcass{BlockEntityTag:{Species:"carcasses:sheep",Looks:{wool:"red"}}}
 /setblock ~ ~ ~ carcasses:carcass[facing=north,pose=hanging]{Drained:1b,Removed:["head","skin"]}
 ```
 
-The third is for a species with [looks](#looks); the cow and the pig have none.
+The third is for a species with [looks](#looks), such as the sheep; the cow and the pig have none.
 
 The carcass wears whichever texture of the animal is loaded, at any resolution, as long as it keeps vanilla's layout.
 
-**With Butchery installed**, turn off its own carcasses of these animals (`"Cow Carcass" = false` and `"Pig Carcass" = false` in `config/Butchery.toml`). Otherwise they leave both, and Butchery deletes beef and leather lying nearby.
+**With Butchery installed**, turn off its own carcasses of these animals (`"Cow Carcass" = false`, `"Pig Carcass" = false` and `"Sheep Carcass" = false` in `config/Butchery.toml`). Otherwise they leave both, and Butchery deletes beef and leather lying nearby.
 
 ## Configuration
 
@@ -98,7 +100,7 @@ Looks and names use `a-z`, `0-9` and `_`. The [layout file](#drawing-carcasses) 
 }
 ```
 
-(A real file names all 16 colours.) With `part`, shorn sheep of every colour are the same item.
+[sheep.json](src/main/resources/data/carcasses/carcasses/sheep.json) names all 16 colours. With `part`, shorn sheep of every colour are the same item.
 
 **Saved looks:** a carcass saves the names in `Looks`, such as `{Looks:{wool:"red"}}`. Carcasses with different looks don't stack.
 
@@ -107,9 +109,9 @@ Looks and names use `a-z`, `0-9` and `_`. The [layout file](#drawing-carcasses) 
 - A name or look that the species file doesn't know is kept. The name counts as the default until the file knows it again.
 - So don't rename a look or a name once worlds have carcasses with it.
 
-The tooltip names a look if the language file has `carcass.<namespace>.<path>.<look>.<name>`, such as `"carcass.example.sheep.wool.red": "Red wool"`.
+The tooltip names a look if the language file has `carcass.<namespace>.<path>.<look>.<name>`, such as `"carcass.carcasses.sheep.wool.red": "Red wool"`.
 
-A carcass with parts gone says `Partly butchered` there. If the language file has `carcass.<namespace>.<path>.without.<part>` for every part that is gone, it shows those names instead, such as `"carcass.example.sheep.without.wool": "Shorn"` for a sheep that lost nothing but its wool, alive or as a carcass. `Bled out` stays on a line of its own.
+A carcass with parts gone says `Partly butchered` there. If the language file has `carcass.<namespace>.<path>.without.<part>` for every part that is gone, it shows those names instead, such as `"carcass.carcasses.sheep.without.wool": "Shorn"` for a sheep that lost nothing but its wool, alive or as a carcass. `Bled out` stays on a line of its own.
 
 ### Loot by look
 
@@ -145,7 +147,7 @@ The sounds and blood of all species are in `data/carcasses/carcass_effects/defau
 
 A `particle` is written as in the `/particle` command, options included. A sound or particle that doesn't exist, such as one of a mod that isn't installed, is left out with a warning.
 
-`"effects": "example:shear"` in a cut is the file `data/example/carcass_effects/shear.json`. Only `cut_sounds`, `cut_spray` and `cut_break` count there; nothing is taken over from the default file. If the file is missing or broken, the cut still works, but without sounds or spray of its own, and with the sound and red bits of a carcass being broken, whatever its `cut_break` says. Without blood:
+`"effects": "carcasses:shear"` in a cut is the file `data/carcasses/carcass_effects/shear.json`. Only `cut_sounds`, `cut_spray` and `cut_break` count there; nothing is taken over from the default file. If the file is missing or broken, the cut still works, but without sounds or spray of its own, and with the sound and red bits of a carcass being broken, whatever its `cut_break` says. The file for the sheep's wool, without blood:
 
 ```json
 {
@@ -158,7 +160,7 @@ A `particle` is written as in the `/particle` command, options included. A sound
 
 | Tag | What it holds |
 | --- | --- |
-| `carcasses:cow`, `carcasses:pig` (entity types) | The animals that leave a cow's or a pig's carcass |
+| `carcasses:cow`, `carcasses:pig`, `carcasses:sheep` (entity types) | The animals that leave a cow's, a pig's or a sheep's carcass |
 | `carcasses:cleavers` (items) | Axes, and `#forge:cleaver` and `#c:cleaver` |
 | `carcasses:skinning_knives` (items) | Shears, and `#forge:tools/knives`, `#forge:skinning_knives` and `#c:skinning_knives` |
 | `carcasses:hanging_supports` (blocks) | Chains, and Butchery's hook and rope if it is installed |

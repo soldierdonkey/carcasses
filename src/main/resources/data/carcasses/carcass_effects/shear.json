@@ -1,0 +1,4 @@
+{
+  "cut_sounds": [{"sound": "minecraft:entity.sheep.shear"}],
+  "cut_break": false
+}

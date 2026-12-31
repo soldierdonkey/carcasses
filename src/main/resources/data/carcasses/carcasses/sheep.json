@@ -1,0 +1,74 @@
+{
+  "entity": "#carcasses:sheep",
+  "replaces": [
+    "minecraft:mutton", "minecraft:cooked_mutton",
+    "minecraft:white_wool", "minecraft:orange_wool", "minecraft:magenta_wool", "minecraft:light_blue_wool",
+    "minecraft:yellow_wool", "minecraft:lime_wool", "minecraft:pink_wool", "minecraft:gray_wool",
+    "minecraft:light_gray_wool", "minecraft:cyan_wool", "minecraft:purple_wool", "minecraft:blue_wool",
+    "minecraft:brown_wool", "minecraft:green_wool", "minecraft:red_wool", "minecraft:black_wool"
+  ],
+  "stack_size": 16,
+  "hitbox": {"lying": [16, 10], "hanging": [10, 16]},
+  "hanging_room": 2,
+  "looks": {
+    "wool": {
+      "nbt": "Color",
+      "names": {
+        "0": "white", "1": "orange", "2": "magenta", "3": "light_blue",
+        "4": "yellow", "5": "lime", "6": "pink", "7": "gray",
+        "8": "light_gray", "9": "cyan", "10": "purple", "11": "blue",
+        "12": "brown", "13": "green", "14": "red", "15": "black"
+      },
+      "default": "white",
+      "part": "wool"
+    }
+  },
+  "starts_without": {
+    "wool": {"nbt": "Sheared", "values": [1]}
+  },
+  "bleeding": {"tool_tags": ["carcasses:cleavers"], "seconds": 35, "wound": [0.1, -3.5, -1.7]},
+  "cuts": [
+    {
+      "parts": ["wool"],
+      "before_bleeding": true,
+      "tool_tags": ["forge:shears"],
+      "loot_table": "carcasses:sheep/wool",
+      "effects": "carcasses:shear",
+      "wound": {"lying": [-1.9, 4.4, -1.5], "hanging": [0, 4.6, -2.1]}
+    },
+    {
+      "parts": ["head"],
+      "tool_tags": ["carcasses:cleavers"],
+      "loot_table": "carcasses:sheep/head",
+      "wound": {"lying": [8, 4.1, 0.2], "hanging": [0.2, -5, 1.2]}
+    },
+    {
+      "parts": ["skin"],
+      "after": ["head", "wool"],
+      "tool_tags": ["carcasses:skinning_knives"],
+      "loot_table": "carcasses:sheep/skin",
+      "wound": {"lying": [-1.9, 4.5, -1.2], "hanging": [0, 4.6, -1.8]}
+    },
+    {
+      "parts": ["shoulder", "right_foreleg", "left_foreleg"],
+      "after": ["head", "skin"],
+      "tool_tags": ["carcasses:cleavers"],
+      "loot_table": "carcasses:sheep/cut_1",
+      "wound": {"lying": [1.2, 4.7, 1.2], "hanging": [0, 1.9, 1.1]}
+    },
+    {
+      "parts": ["middle"],
+      "after": ["shoulder", "right_foreleg", "left_foreleg"],
+      "tool_tags": ["carcasses:cleavers"],
+      "loot_table": "carcasses:sheep/cut_2",
+      "wound": {"lying": [-3.9, 4.8, 2], "hanging": [0, 7, 1.1]}
+    },
+    {
+      "parts": ["rump", "right_hindleg", "left_hindleg"],
+      "after": ["middle"],
+      "tool_tags": ["carcasses:cleavers"],
+      "loot_table": "carcasses:sheep/cut_3",
+      "wound": {"lying": [-6.8, 4.5, -0.2], "hanging": [0, 10.1, -1]}
+    }
+  ]
+}
