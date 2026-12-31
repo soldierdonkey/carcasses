@@ -1,0 +1,43 @@
+{
+  "entity": "#carcasses:pig",
+  "replaces": ["minecraft:porkchop", "minecraft:cooked_porkchop"],
+  "stack_size": 16,
+  "hitbox": {"lying": [16, 10], "hanging": [10, 16]},
+  "bleeding": {"tool_tags": ["carcasses:cleavers"], "seconds": 35, "wound": [0.1, 0.7, -1.8]},
+  "cuts": [
+    {
+      "parts": ["head"],
+      "tool_tags": ["carcasses:cleavers"],
+      "loot_table": "carcasses:pig/head",
+      "wound": {"lying": [9.6, 4.3, 1], "hanging": [0.3, -2.1, 1.2]}
+    },
+    {
+      "parts": ["skin"],
+      "after": ["head"],
+      "tool_tags": ["carcasses:skinning_knives"],
+      "loot_table": "carcasses:pig/skin",
+      "wound": {"lying": [-2.1, 5, -1.7], "hanging": [0, 9.2, -2.5]}
+    },
+    {
+      "parts": ["shoulder", "right_foreleg", "left_foreleg"],
+      "after": ["head", "skin"],
+      "tool_tags": ["carcasses:cleavers"],
+      "loot_table": "carcasses:pig/cut_1",
+      "wound": {"lying": [1.2, 5.3, 1.8], "hanging": [0, 6.5, 1.4]}
+    },
+    {
+      "parts": ["middle"],
+      "after": ["shoulder", "right_foreleg", "left_foreleg"],
+      "tool_tags": ["carcasses:cleavers"],
+      "loot_table": "carcasses:pig/cut_2",
+      "wound": {"lying": [-3.9, 5.3, 2.6], "hanging": [0, 11.6, 1.5]}
+    },
+    {
+      "parts": ["rump", "right_hindleg", "left_hindleg"],
+      "after": ["middle"],
+      "tool_tags": ["carcasses:cleavers"],
+      "loot_table": "carcasses:pig/cut_3",
+      "wound": {"lying": [-6.7, 5, -0.3], "hanging": [0, 14.6, -1.3]}
+    }
+  ]
+}

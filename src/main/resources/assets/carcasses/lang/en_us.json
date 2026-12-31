@@ -1,6 +1,7 @@
 {
   "block.carcasses.carcass": "Carcass",
   "carcass.carcasses.cow": "Cow Carcass",
+  "carcass.carcasses.pig": "Pig Carcass",
   "carcasses.tooltip.drained": "Bled out",
   "carcasses.tooltip.cut": "Partly butchered",
   "carcasses.hang.no_room": "Needs two free blocks below to hang"

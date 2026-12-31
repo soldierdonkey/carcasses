@@ -6,21 +6,22 @@ Forge 1.20.1 mod by soldierdonkey2.
 
 ## What it does
 
-This is an early prototype with one animal. An adult cow leaves a carcass in place of its beef and leather. It is one block and item, `carcasses:carcass`, drawn whole, bled out and at each stage of being cut up. Lay it on the ground, or hang it by clicking the underside or side of a chain with it; it needs two free blocks below. Then:
+This is an early prototype with two animals. An adult cow or pig leaves a carcass in place of its meat and leather. It is one block and item, `carcasses:carcass`, drawn whole, bled out and at each stage of being cut up. Lay it on the ground, or hang it by clicking the underside or side of a chain with it; it needs two free blocks below. Then:
 
-1. Click it with an axe to bleed it. That takes 45 seconds and only works while it hangs. Progress is saved.
+1. Click it with an axe to bleed it. That takes 45 seconds for a cow and 35 for a pig, and only works while it hangs. Progress is saved.
 2. Cut it up, hanging or on the ground: the head with an axe, the skin with shears, then three cuts of meat with an axe. Each click gives loot, and Looting works.
 
 At any stage a carcass can be broken and gives itself back as it is. One taken down half-bled starts again. To get one with commands:
 
 ```
 /give @p carcasses:carcass
+/give @p carcasses:carcass{BlockEntityTag:{Species:"carcasses:pig"}}
 /setblock ~ ~ ~ carcasses:carcass[facing=north,pose=hanging]{Drained:1b,Removed:["head","skin"]}
 ```
 
-The carcass wears whichever cow texture is loaded, at any resolution, as long as it keeps vanilla's layout.
+The carcass wears whichever texture of the animal is loaded, at any resolution, as long as it keeps vanilla's layout.
 
-**With Butchery installed**, turn off its own cow carcass (`Cow Carcass = false` in `config/Butchery.toml`). Otherwise a cow leaves both, and Butchery deletes beef and leather lying nearby.
+**With Butchery installed**, turn off its own carcasses of these animals (`"Cow Carcass" = false` and `"Pig Carcass" = false` in `config/Butchery.toml`). Otherwise they leave both, and Butchery deletes beef and leather lying nearby.
 
 ## Configuration
 
@@ -69,7 +70,7 @@ A `particle` is written as in the `/particle` command, options included. A sound
 
 | Tag | What it holds |
 | --- | --- |
-| `carcasses:cow` (entity types) | The animals that leave a cow carcass |
+| `carcasses:cow`, `carcasses:pig` (entity types) | The animals that leave a cow's or a pig's carcass |
 | `carcasses:cleavers` (items) | Axes, and `#forge:cleaver` and `#c:cleaver` |
 | `carcasses:skinning_knives` (items) | Shears, and `#forge:tools/knives`, `#forge:skinning_knives` and `#c:skinning_knives` |
 | `carcasses:hanging_supports` (blocks) | Chains, and Butchery's hook and rope if it is installed |
