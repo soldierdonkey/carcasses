@@ -1,0 +1,37 @@
+{
+  "entity": "#carcasses:chicken",
+  "replaces": ["minecraft:chicken", "minecraft:cooked_chicken", "minecraft:feather"],
+  "stack_size": 16,
+  "hitbox": {"lying": [12, 7], "hanging": [8, 12]},
+  "hanging_room": 1,
+  "bleeding": {"tool_tags": ["carcasses:cleavers"], "seconds": 15, "wound": [0.1, 8.3, -1.1]},
+  "cuts": [
+    {
+      "parts": ["head"],
+      "tool_tags": ["carcasses:cleavers"],
+      "loot_table": "carcasses:chicken/head",
+      "wound": {"lying": [5.2, 3.3, 0.3], "hanging": [0.2, 7.2, 0.8]}
+    },
+    {
+      "parts": ["skin"],
+      "after": ["head"],
+      "tool_tags": ["carcasses:skinning_knives"],
+      "loot_table": "carcasses:chicken/skin",
+      "wound": {"lying": [-2, 3.3, -2], "hanging": [0, 14.1, -2.8]}
+    },
+    {
+      "parts": ["shoulder", "right_wing", "left_wing"],
+      "after": ["head", "skin"],
+      "tool_tags": ["carcasses:cleavers"],
+      "loot_table": "carcasses:chicken/front",
+      "wound": {"lying": [0.5, 3.6, 0.7], "hanging": [0, 12, 0.2]}
+    },
+    {
+      "parts": ["rump", "right_leg", "left_leg"],
+      "after": ["shoulder", "right_wing", "left_wing"],
+      "tool_tags": ["carcasses:cleavers"],
+      "loot_table": "carcasses:chicken/rear",
+      "wound": {"lying": [-2, 3.4, -0.9], "hanging": [0, 14.3, -1.7]}
+    }
+  ]
+}

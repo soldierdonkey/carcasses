@@ -6,10 +6,10 @@ Forge 1.20.1 mod by soldierdonkey2.
 
 ## What it does
 
-This is an early prototype with four animals. An adult cow, pig, sheep or rabbit leaves a carcass in place of its meat, leather, wool, hide and foot. It is one block and item, `carcasses:carcass`, drawn whole, bled out and at each stage of being cut up. Lay it on the ground, or hang it by clicking the underside or side of a chain with it; it needs two free blocks below, a rabbit only one. Then:
+This is an early prototype with five animals. An adult cow, pig, sheep, rabbit or chicken leaves a carcass in place of its meat, leather, wool, hide, foot and feathers. It is one block and item, `carcasses:carcass`, drawn whole, bled out and at each stage of being cut up. Lay it on the ground, or hang it by clicking the underside or side of a chain with it; it needs two free blocks below, a rabbit or a chicken only one. Then:
 
-1. Click it with an axe to bleed it. That takes 45 seconds for a cow, 35 for a pig or a sheep and 15 for a rabbit, and only works while it hangs. Progress is saved.
-2. Cut it up, hanging or on the ground: the head with an axe, the skin with shears, then three cuts of meat with an axe, or two for a rabbit. Each click gives loot, and Looting works.
+1. Click it with an axe to bleed it. That takes 45 seconds for a cow, 35 for a pig or a sheep and 15 for a rabbit or a chicken, and only works while it hangs. Progress is saved.
+2. Cut it up, hanging or on the ground: the head with an axe, the skin or the feathers with shears, then three cuts of meat with an axe, or two for a rabbit or a chicken. Each click gives loot, and Looting works.
 
 A sheep carcass wears its wool in its own colour. Shears take it off, for 1 to 3 wool, at any time before the skin: also before the sheep has bled out. The skin only comes off once the wool is gone. A sheep that was sheared alive leaves a carcass without wool.
 
@@ -22,14 +22,15 @@ At any stage a carcass can be broken and gives itself back as it is. One taken d
 /give @p carcasses:carcass{BlockEntityTag:{Species:"carcasses:pig"}}
 /give @p carcasses:carcass{BlockEntityTag:{Species:"carcasses:sheep",Looks:{wool:"red"}}}
 /give @p carcasses:carcass{BlockEntityTag:{Species:"carcasses:rabbit",Looks:{coat:"black"}}}
+/give @p carcasses:carcass{BlockEntityTag:{Species:"carcasses:chicken"}}
 /setblock ~ ~ ~ carcasses:carcass[facing=north,pose=hanging]{Drained:1b,Removed:["head","skin"]}
 ```
 
-The third and fourth are for species with [looks](#looks), the sheep and the rabbit; the cow and the pig have none.
+The third and fourth are for species with [looks](#looks), the sheep and the rabbit; the cow, the pig and the chicken have none.
 
 The carcass wears whichever texture of the animal is loaded, at any resolution, as long as it keeps vanilla's layout.
 
-**With Butchery installed**, turn off its own carcasses of these animals (`"Cow Carcass" = false`, `"Pig Carcass" = false`, `"Sheep Carcass" = false` and `Rabbit = false` in `config/Butchery.toml`). Otherwise they leave both, and Butchery deletes beef and leather lying nearby.
+**With Butchery installed**, turn off its own carcasses of these animals (`"Cow Carcass" = false`, `"Pig Carcass" = false`, `"Sheep Carcass" = false`, `Rabbit = false` and `"Chicken Carcass" = false` in `config/Butchery.toml`). Otherwise they leave both, and Butchery deletes beef and leather lying nearby.
 
 ## Configuration
 
@@ -181,7 +182,7 @@ A `particle` is written as in the `/particle` command, options included. A sound
 
 | Tag | What it holds |
 | --- | --- |
-| `carcasses:cow`, `carcasses:pig`, `carcasses:sheep`, `carcasses:rabbit` (entity types) | The animals that leave a cow's, a pig's, a sheep's or a rabbit's carcass |
+| `carcasses:cow`, `carcasses:pig`, `carcasses:sheep`, `carcasses:rabbit`, `carcasses:chicken` (entity types) | The animals that leave a cow's, a pig's, a sheep's, a rabbit's or a chicken's carcass |
 | `carcasses:cleavers` (items) | Axes, and `#forge:cleaver` and `#c:cleaver` |
 | `carcasses:skinning_knives` (items) | Shears, and `#forge:tools/knives`, `#forge:skinning_knives` and `#c:skinning_knives` |
 | `carcasses:hanging_supports` (blocks) | Chains, and Butchery's hook and rope if it is installed |
