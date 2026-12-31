@@ -137,7 +137,15 @@ Head down from the hind legs, belly to the viewer.
 
 - The rope is one box around each shank, just under the hoof: 4.4 wide on a shank of 3.2, 1 high. Only with `"when": ["hanging", ...]`.
 - **The hooves are at the hook:** the highest point is 23.6 above the bottom of the block, whatever the size of the animal. Move `root` to get there; a lower y lifts it.
-- The lowest point is above -16, so it fits in two blocks.
+- **It fits the room it asks for:** `hanging_room` in the [species file](README.md#species-files) is how many blocks under the hook must be free. The model may reach no lower than:
+
+   | `hanging_room` | Lowest point | From the hooves down | For |
+   | --- | --- | --- | --- |
+   | 1 | 0 | 23.6 | chicken, rabbit |
+   | 2, also without the key | -16 | 39.6 | cow (-15.8), pig, sheep |
+   | 3, the most | -32 | 55.6 | polar bear |
+
+   Take the least that fits the whole animal, with its head, forelegs and tail. Don't shrink an animal or fold it up to need less.
 - `shifts` move the hind legs (cow: 1.2 towards the tail, 3 towards the back) from where they are when lying to under the rump. With short legs, shift them until the shank and half the thigh are free of the body (the pig: 2.2).
 
 ## The dead face
@@ -267,6 +275,8 @@ A palette changes the meat, its dark seams, the thin fat and, slightly, the thic
    python3 tools/preview_layout.py mob.png sheet.png --layout pig.json --floor --check
    ```
 
+   It takes the room under the hook from the species file of the same name and says so. While there is none yet, give it: `--room 1`.
+
    `mob.png` is the mob's texture from your own game. Preview with vanilla's and, if you have one, with a resource pack's: what fits only one of them is wrong.
 8. **Look at the pictures**, large. Fix, and repeat. Expect several rounds.
 9. **Work out the wounds** when the pose is final, and again after every change to it:
@@ -300,7 +310,7 @@ For the reviewer. Every line is a yes or no; one no fails it.
 
 Measured:
 
-- [ ] `--check` finds nothing: no faces in one plane, nothing too thin, the lying one on the floor, the hanging one within -16 to 24.
+- [ ] `--check` finds nothing: no faces in one plane, nothing too thin, the lying one on the floor, the hanging one no higher than 24 and no lower than its [room](#hanging) allows.
 - [ ] Hanging, the highest point is between 23 and 24.
 - [ ] No body box is longer than 13, no section shorter than 4 and no leg piece shorter than 3, unless it is all of it.
 - [ ] Each section has two shells with a step of 1 to 1.7, or its body is narrower than 6.
@@ -368,7 +378,7 @@ Never drop: a bend in every leg and in the neck, the dead face, one cut face wit
 
 - The arms are the forelegs and the legs the hind legs, so the parts and joints keep their meaning, but call them arms and legs. Two boxes a limb on each side of the joint, as for the cow. A neck of about 1 joins head and body. It may be thinner than the [rules](#the-neck) say, about half as wide as the head.
 - Lying on the back or the side, never flat with the limbs along the body: one knee up, one arm away from the body, the head to one side.
-- Hanging by the ankles, as the cow. It is taller than the cow: the arms hang past the head and must stay above -16, or the species needs more room.
+- Hanging by the ankles, as the cow. It is taller than the cow: the arms hang past the head and count for the [room](#hanging) it needs.
 - The body is only 4 deep, too little for two crossed shells of the usual step. Use a wide shell and one that is 0.5 to 1 deeper at the chest.
 - `skinned_body` has the proportions of an animal. A body whose front is the wide side needs its own painting in `gen_gore_textures.py`.
 - An outer texture layer (hat, jacket) is a second box 0.25 to 0.5 outside the first.

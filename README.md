@@ -258,7 +258,7 @@ python3 tools/fit_layout.py scale new.json ...       # a first layout for an ani
 python3 tools/fit_layout.py wounds pig.json species.json --write    # the wounds of a species file, from the pose
 ```
 
-`cow.png` is the mob's texture, from the game or a resource pack. `preview_layout.py --help` lists the options: `--look coat=black` picks a look, and `--texture wool=sheep_fur.png` gives the picture of one of `textures`; `--check` looks for faces that flicker, pieces that are too thin and poses that don't fit; `--stages fresh+wool,wool+head` draws and checks other stages, by the parts that are gone, with `fresh` for one that hasn't bled. It does the same maths as `CarcassLayout.java`, so change both together. `fit_layout.py --help` lists what `scale` needs, and the [style guide](STYLE.md#working-method) says when to use it.
+`cow.png` is the mob's texture, from the game or a resource pack. `preview_layout.py --help` lists the options: `--look coat=black` picks a look, and `--texture wool=sheep_fur.png` gives the picture of one of `textures`; `--check` looks for faces that flicker, pieces that are too thin and poses that don't fit, for which it reads `hanging_room` from the species file of the same name, or takes `--room 1`; `--stages fresh+wool,wool+head` draws and checks other stages, by the parts that are gone, with `fresh` for one that hasn't bled. It does the same maths as `CarcassLayout.java`, so change both together. `fit_layout.py --help` lists what `scale` needs, and the [style guide](STYLE.md#working-method) says when to use it.
 
 ### Publishing to CurseForge
 

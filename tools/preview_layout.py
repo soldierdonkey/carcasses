@@ -3,7 +3,7 @@
 
     python3 tools/preview_layout.py <hide.png> <sheet.png> [--layout cow.json] [--stages 0,3,head+middle,fresh+wool]
         [--look coat=black] [--texture wool=sheep_fur.png]
-        [--size 320] [--views lying:180:-30,hanging:180:-5] [--floor] [--check]
+        [--size 320] [--views lying:180:-30,hanging:180:-5] [--floor] [--check] [--room 2]
 
 hide.png is the mob's texture, from the vanilla jar or a resource pack, for the look that is drawn. --look picks one of
 the layout's looks, and can be repeated; without it the first name of each counts. --texture gives the picture of a
@@ -11,7 +11,8 @@ texture that the layout has under 'textures'. A stage is a number from 0 (fresh)
 joined with "+", with "fresh" first if it hasn't bled. A view is pose:yaw:pitch, where yaw 180 looks at the side the
 carcass faces. --floor lists the lying elements that sink into the floor. --check looks for what STYLE.md forbids and
 can be measured, at stages 0 to 5, with each part gone alone and at the stages given, in every pose, and with every look
-that a 'when' names. It exits with 1 if it finds any.
+that a 'when' names. It exits with 1 if it finds any. The hanging pose has to fit the free blocks under the hook: --room,
+or 'hanging_room' in the species file with the layout's name, data/<namespace>/carcasses/<path>.json, or 2.
 
 The maths matches CarcassMesh.java, and the light is close to the game's, but the game decides how it looks.
 Needs numpy and Pillow.
@@ -30,6 +31,7 @@ NORMAL = {"front": (0, 0, -1), "back": (0, 0, 1), "right": (-1, 0, 0), "left": (
           "bottom": (0, 1, 0)}
 TO_BLOCK = np.array([-1, -1, 1])
 FORE = ["head", "skin", "shoulder", "right_foreleg", "left_foreleg"]
+ROOM, MOST_ROOM = 2, 3          # free blocks under the hook: without hanging_room, and the most. As in Species.java
 STAGES = [("fresh", [], False), ("drained", [], True), ("head off", FORE[:1], True), ("skinned", FORE[:2], True),
           ("cut 1", FORE, True), ("cut 2", FORE + ["middle"], True)]
 SKY, FLOOR, GROUT = (112, 128, 140), (122, 118, 110, 255), (100, 97, 90, 255)
@@ -58,6 +60,22 @@ def in_palette(gore, layout):
     down = palettes[layout["palette"]]
     return gore | {group: {name: [u, v + down, *size] for name, (u, v, *size) in gore[group].items()}
                    for group in ("unwraps", "tiles")}
+
+
+def room_of(layout):
+    """The blocks that must be free under the hook, from the species file beside a layout's path, and where that is from."""
+    path = Path(layout).resolve()
+    for folder in path.parents:
+        if folder.name == "carcasses" and folder.parent.parent.name == "assets":
+            species = folder.parents[2] / "data" / folder.parent.name / "carcasses" / path.relative_to(folder)
+            if species.exists():
+                room = json.loads(species.read_text()).get("hanging_room")
+                if room is None:
+                    return ROOM, f"{species.name} has no hanging_room"
+                if room not in range(1, MOST_ROOM + 1):
+                    raise SystemExit(f"{species}: hanging_room must be 1 to {MOST_ROOM}, not {room!r}")
+                return room, f"from the species file {species.name}"
+    return ROOM, "there is no species file; --room sets another"
 
 
 def rotation(turn):
@@ -263,9 +281,9 @@ def shapes(layout, looks):
                 yield f"{look}={name}, ", looks | {look: name}
 
 
-def problems(layout, gore, looks, more=()):
+def problems(layout, gore, looks, more=(), room=ROOM):
     """What STYLE.md forbids, as far as it can be measured. `more` are stages to check beside the usual ones."""
-    found = []
+    found, bottom = [], 16 - 16 * room
     for number, element in enumerate(layout["elements"]):
         box = element.get("box")
         size = sorted(np.array(box[3:]) - box[:3]) if box else element["size"]
@@ -288,8 +306,9 @@ def problems(layout, gore, looks, more=()):
                 pass                                    # less of the animal, so its reach says nothing
             elif pose == "lying" and not -0.5 <= low <= 0.5:
                 found.append(f"{shape}{stage} lying: its lowest point is at {low:.1f}, not between -0.5 and 0.5")
-            elif pose == "hanging" and (low < -16 or high > 24):
-                found.append(f"{shape}{stage} hanging: from {low:.1f} to {high:.1f}, more than -16 to 24")
+            elif pose == "hanging" and (low < bottom or high > 24):
+                found.append(f"{shape}{stage} hanging: from {low:.1f} to {high:.1f}, but room {room} "
+                             f"allows {bottom} to 24")
             normal = np.array([f[1] / np.linalg.norm(f[1]) for f in faces])
             along = np.einsum("ij,ij->i", normal, at[:, 0])
             for i in range(len(faces)):
@@ -373,6 +392,7 @@ def main():
     parser.add_argument("--views", default="lying:180:-30,lying:120:-28,lying:325:-28,hanging:180:-5,hanging:325:-8")
     parser.add_argument("--floor", action="store_true")
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--room", type=int, choices=range(1, MOST_ROOM + 1))
     args = parser.parse_args()
 
     layout = json.loads(Path(args.layout).read_text())
@@ -392,12 +412,18 @@ def main():
     stages = [stage(text, layout) for text in args.stages.split(",")]
     views = [(v.split(":")[0], *map(float, v.split(":")[1:])) for v in args.views.split(",")]
 
+    room, source = (args.room, "from --room") if args.room else room_of(args.layout)
+    if "hanging" in layout["poses"]:
+        print(f"room under the hook: {room}, {source}")
+    lower = 16 * max(0, room - 2)                           # with more room, the picture shows more, further down
+
     sheet = Image.new("RGB", (args.size * len(stages), args.size * len(views)))
     for i, (name, removed, drained) in enumerate(stages):
         for j, (pose, yaw, pitch) in enumerate(views):
             faces = list(quads(layout, gore, pose, set(removed), drained, looks))
-            centre = np.array([0, 5, -3.]) if pose == "lying" else np.array([0, 1., 0])
-            picture = draw(faces, textures, yaw, pitch, args.size, args.size / 46, centre, 0 if pose == "lying" else -24)
+            centre = np.array([0, 5, -3.]) if pose == "lying" else np.array([0, 1 - lower / 2, 0])
+            picture = draw(faces, textures, yaw, pitch, args.size, args.size / (46 + lower), centre,
+                           0 if pose == "lying" else -24 - lower)
             ImageDraw.Draw(picture).text((4, 4), f"{name} {pose} {yaw:g}", fill=(255, 255, 255))
             sheet.paste(picture, (i * args.size, j * args.size))
             if pose not in [v[0] for v in views[:j]]:
@@ -414,7 +440,7 @@ def main():
     sheet.save(args.sheet)
     print("wrote", args.sheet)
     if args.check:
-        found = problems(layout, gore, looks, stages)
+        found = problems(layout, gore, looks, stages, room)
         print("\n".join(found) or "check: nothing found")
         raise SystemExit(1 if found else 0)
 
