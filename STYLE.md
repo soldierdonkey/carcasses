@@ -67,6 +67,8 @@ Take the sizes from the living mob: the body, head and legs of its vanilla model
 
 ### The neck
 
+A bird's neck has [other rules](#birds).
+
 Short and thick, or the animal looks like a goose. It is always there, even if the living mob shows none, because it holds the throat wound and the cut face. But it shows only as much as those need. Measure it on the shoulder, the back of the head and the living mob:
 
 - **Gap:** how far the head of the living mob stands off its body, below 0 if it is set into it. From vanilla's model: cow 0, rabbit -0.3, polar bear -1, pig and sheep -2.
@@ -156,7 +158,7 @@ Head down from the hind legs, belly to the viewer.
 
    | `hanging_room` | Lowest point | From the hooves down | For |
    | --- | --- | --- | --- |
-   | 1 | 0 | 23.6 | chicken, rabbit (6) |
+   | 1 | 0 | 23.6 | chicken (3.4), rabbit (6) |
    | 2, also without the key | -16 | 39.6 | cow (-15.8), pig, sheep |
    | 3, the most | -32 | 55.6 | polar bear |
 
@@ -327,9 +329,9 @@ Measured:
 
 - [ ] `--check` finds nothing: no faces in one plane, nothing too thin, the lying one on the floor, the hanging one no higher than 24 and no lower than its [room](#hanging) allows.
 - [ ] Hanging, the highest point is between 23 and 24.
-- [ ] No body box is longer than 13, no section shorter than 4 and no leg piece shorter than 3, unless it is all of it. On a [small body](#small-bodies): 3 and 2.
-- [ ] Each section has two shells with a step of 1 to 1.7, or its body is narrower than 6.
-- [ ] The neck is within 0.5 of every rule [above](#the-neck): how far out the head is, both boxes (on a small body, its one box), and the turn of the head.
+- [ ] No body box is longer than 13, no section shorter than 4 and no leg piece shorter than 3, unless it is all of it. On a [small body](#small-bodies): 3 and 2. On a [bird](#birds): 3.5 and 1.2.
+- [ ] Each section has two shells with a step of 1 to 1.7, or its body is narrower than 6, or it is a [bird's](#birds) feathers or plucked body.
+- [ ] The neck is within 0.5 of every rule [above](#the-neck): how far out the head is, both boxes (on a small body, its one box), and the turn of the head. Or it is a bird's, within 0.5 of [those](#birds).
 - [ ] Any two legs differ by at least 15 degrees in total, and every leg is bent.
 - [ ] Every tile is from `gore.json`, and the palette is the one in the table.
 - [ ] `fit_layout.py wounds --check` finds nothing.
@@ -345,7 +347,7 @@ Looked at:
 - [ ] Eyes shut or dull, with every texture you tried.
 - [ ] No wound when fresh. One cut at the throat when drained.
 - [ ] Every cut shows meat, fat, bone and a hollow. No flat lids, no empty shells.
-- [ ] Skinned, fat is on the back and the flanks are dark; nothing of the hide is left but the hooves.
+- [ ] Skinned, fat is on the back and the flanks are dark; nothing of the hide is left but the hooves, or a bird's shanks and feet.
 - [ ] Each part gone alone leaves no hole and no floating piece, except the legs of a missing `rump` or `shoulder`.
 
 ## Faults of the cow
@@ -361,7 +363,7 @@ Approved with these. Don't copy them:
 
 ## Bodies unlike the cow
 
-**Provisional**, except [small bodies](#small-bodies), which the rabbit has tested. Nobody has drawn one of the others yet. Whoever draws the first of a kind corrects its rules here. Box sizes, steps, palettes, gore tiles, the dead face, "slack" and the checklist are the same for every body and stay as they are, except where small bodies say otherwise.
+**Provisional**, except [small bodies](#small-bodies), which the rabbit has tested, and [birds](#birds), which the chicken has. Nobody has drawn one of the others yet. Whoever draws the first of a kind corrects its rules here. Box sizes, steps, palettes, gore tiles, the dead face, "slack" and the checklist are the same for every body and stay as they are, except where small bodies and birds say otherwise.
 
 ### Small bodies
 
@@ -409,10 +411,20 @@ Never drop: a bend in every leg and in the neck, the dead face, one cut face wit
 
 ### Birds
 
-- Two legs: vanilla's are flat, so give them 1 of thickness. The foot is a box of its own. Hanging, both are tied, with the head down.
-- Wings are limbs of two boxes, 1 thick, on a shoulder and one more joint. Lying, one is under the body and the other falls open. Hanging, both hang half open, one more than the other.
-- The neck is limp, on two joints, but no longer than it shows on the living bird: a chicken's is hidden in its feathers. Only plucked may it look long and thin. The beak is slightly open; comb and wattle are boxes if the texture has them.
-- `skin` means plucked and skinned. Use `skinned_body`. The breast is the thick part, so the keel of the breastbone shows in the cut stages.
+Tested on [the chicken](src/main/resources/assets/carcasses/carcasses/chicken.json) (body 6 x 6 x 8, drawn by the game at full size), so not provisional any more.
+
+- **Feathers are the outline.** One box a section, as on the living bird, with flat sides that run on from one section to the next: no crossed shells, ridges or clumps. The back is one smooth surface from the neck to the tail, seen from behind in both poses. Steps between its sections are 0.1 or less, but never 0; the tail may lie 0.3 lower. The spine bends by 8 at most, and the section that lies inside the other stays inside it at every pose.
+- **Feathers and meat are elements of their own,** as on a [small body](#small-bodies). The plucked body is narrower by 0.45 on each side and has the shape that the feathers hid: two shells with a step of 0.4 to 0.85, a breast of two halves with a shallow groove between them, thick drumsticks and thin wings.
+- **Neck:** one box with feathers as wide as the head, 0.15 less on each side, and no more of it showing than on the living bird (the chicken: 1). Vanilla's chicken has its neck painted into the lower third of the head's box: cut it off there, and give the neck a `slice` of the body, as that third may have the wattle painted on it. The other [rules](#the-neck) don't hold. Plucked, it is the same length and 0.5 thinner on each side: short and thick, no goose.
+- **Head:** in line with the neck, so its turn is near 0 where a cow's is -78, and the beak points to the belly. The beak is two boxes, split at half its height and 16 to 20 open. The wattle is a box on a joint of its own that falls with the head. It never covers the throat, so hanging it lies on the beak. If vanilla paints it on the head too, cut the lids from another row of the texture.
+- **Dried blood** runs from the throat towards the crown, which is upwards in the head's axes: draw it on a joint in the same place, turned `[0, 0, 180]` in every pose.
+- **Wings are folded** and lie close to the body in both poses: two boxes 0.9 to 1 thick, sunk in by 0.25, with the tip 0.1 further in, and turned by 4 at most. They are limbs of the front. An open or hanging wing looks like a loose plate. Vanilla's wing is painted upright: give each piece a second joint, turned `[-90, 0, 0]` in every pose, for the feathers alone. Plucked, the second box is the forearm, folded back below the first.
+- **Legs:** a drumstick with feathers of which 1 to 2 shows, a bare shank 1 thick and a foot. The foot is a middle toe that reaches back as the hind toe, 1.1 wide, and two side toes 0.8 wide, each on a joint of its own, spread by 16 to 28. Lying, the lower foot is flat on the floor and the upper one tips onto its toes. Hanging, the feet point up and the rope is right under them. Shank and foot keep their skin when plucked.
+- **Tail:** two boxes that go on from the back, each 0.4 to 0.7 narrower on each side and turned by 8 at most. Plucked, a stump is left.
+- **Parts:** `right_wing`, `left_wing`, `right_leg` and `left_leg` in place of the forelegs and hind legs, and no `middle`.
+- **Cut stages:** two pairs of ribs, and in place of the breastbone the keel: one upright bone, 0.7 wide and 1.3 deep.
+
+**Flat parts of vanilla's model,** such as a chicken's legs, are painted on one face and are transparent on the others. Give such a box an unwrap of size 0, whose place is the middle of the painted spot: `"shank": [36.5, 3, 0, 5, 0]`. Every face of the box then shows the texels around that point, as far as its `slice` reaches.
 
 ### Fish
 
