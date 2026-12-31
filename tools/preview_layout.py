@@ -2,12 +2,15 @@
 """Draws a carcass layout without the game: every stage from several angles, on one sheet.
 
     python3 tools/preview_layout.py <hide.png> <sheet.png> [--layout cow.json] [--stages 0,3,head+middle]
+        [--look coat=black] [--texture wool=sheep_fur.png]
         [--size 320] [--views lying:180:-30,hanging:180:-5] [--floor] [--check]
 
-hide.png is the mob's texture, from the vanilla jar or a resource pack. A stage is a number from 0 (fresh) to 5
-(cut 2), or the removed parts joined with "+". A view is pose:yaw:pitch, where yaw 180 looks at the side the carcass
-faces. --floor lists the lying elements that sink into the floor. --check looks for what STYLE.md forbids and can be
-measured, at every stage and with each part gone alone, in every pose. It exits with 1 if it finds any.
+hide.png is the mob's texture, from the vanilla jar or a resource pack, for the look that is drawn. --look picks one of
+the layout's looks, and can be repeated; without it the first name of each counts. --texture gives the picture of a
+texture that the layout has under 'textures'. A stage is a number from 0 (fresh) to 5 (cut 2), or the removed parts
+joined with "+". A view is pose:yaw:pitch, where yaw 180 looks at the side the carcass faces. --floor lists the lying
+elements that sink into the floor. --check looks for what STYLE.md forbids and can be measured, at every stage and with
+each part gone alone, in every pose, and with every look that a 'when' names. It exits with 1 if it finds any.
 
 The maths matches CarcassMesh.java, and the light is close to the game's, but the game decides how it looks.
 Needs numpy and Pillow.
@@ -110,12 +113,30 @@ def tile_uv(tile, box, face, stretch):
     return x + u0, y + v0, x + u1, y + v1
 
 
-def shown(element, removed, drained, pose):
+def chosen(layout, picks=()):
+    """The name of every look: the one in `picks`, as [(look, name)], or the first."""
+    known = layout.get("looks", {})
+    for look, name in picks:
+        if name not in known.get(look, []):
+            raise SystemExit(f"the layout has no look {look}={name}; it has {known or 'none'}")
+    return {look: names[0] for look, names in known.items()} | dict(picks)
+
+
+def by_look(value, looks):
+    """A texture or colour of the layout: the same for every look, or the one that its look picks."""
+    return value["values"][looks[value["look"]]] if isinstance(value, dict) else value
+
+
+def shown(element, removed, drained, pose, looks):
     if element.get("part") in removed or ("meat" in element and "hide" not in element and "skin" not in removed):
         return False
     for condition in element.get("when", []):
         key = condition.lstrip("!")
-        holds = drained if key == "drained" else pose == key if key in ("lying", "hanging") else key not in removed
+        if "=" in key:
+            look, name = key.split("=")
+            holds = looks[look] == name
+        else:
+            holds = drained if key == "drained" else pose == key if key in ("lying", "hanging") else key not in removed
         if holds == condition.startswith("!"):
             return False
     return True
@@ -150,7 +171,7 @@ def boxes(layout, gore, element, skinned):
         return
     box = np.array(element["box"], float)
     if "hide" in element:
-        unwrap, texture = layout["unwraps"][element["hide"]], "hide"
+        unwrap, texture = layout["unwraps"][element["hide"]], f"hide {element.get('texture', '')}".strip()
         piece = element.get("slice", [0, 0, 0, *unwrap[2:]])
         if skinned and "meat" in element:
             meat, texture = gore["unwraps"][element["meat"]], "gore"
@@ -158,7 +179,7 @@ def boxes(layout, gore, element, skinned):
             unwrap = meat
             inset = element.get("inset", 0)
             box += np.array([inset, 0, inset, -inset, 0, -inset])
-        ends = element.get("ends", {}) if texture == "hide" else {}
+        ends = element.get("ends", {}) if texture != "gore" else {}
         uv = lambda face: ends.get(face) or unwrap_uv(unwrap, piece, face)
     elif "meat" in element:
         unwrap, texture = gore["unwraps"][element["meat"]], "gore"
@@ -169,14 +190,16 @@ def boxes(layout, gore, element, skinned):
     yield box, np.eye(3), np.zeros(3), [f for f in FACES if f not in omit], uv, texture
 
 
-def quads(layout, gore, pose, removed, drained):
-    """Every quad in block space, in pixels: corners, normal, texture rectangle, texture, element number."""
+def quads(layout, gore, pose, removed, drained, looks=None):
+    """Every quad in block space, in pixels: corners, normal, texture rectangle, texture, element number, tint."""
     joints = frames(layout, pose)
+    looks = looks or chosen(layout)
     for number, element in enumerate(layout["elements"]):
-        if not shown(element, removed, drained, pose):
+        if not shown(element, removed, drained, pose, looks):
             continue
         count, *step = element.get("repeat", [1, 0, 0, 0])
         turned, moved = joints[element["joint"]]
+        tint = by_look(layout["tints"][element["tint"]], looks) if "tint" in element else "#FFFFFF"
         for box, turn, centre, faces, uv, texture in boxes(layout, gore, element, "skin" in removed):
             for copy in range(count):
                 for mirrored in (False, True) if element.get("mirror") else (False,):
@@ -187,7 +210,7 @@ def quads(layout, gore, pose, removed, drained):
                             at[:, 0] *= -1
                             normal[0] *= -1
                         yield ((at @ turned.T + moved) * TO_BLOCK, (turned @ normal) * TO_BLOCK, uv(face), texture,
-                               number)
+                               number, "#FFFFFF" if texture == "gore" else tint)
 
 
 def overlap(a, b, normal):
@@ -213,7 +236,18 @@ def overlap(a, b, normal):
     return abs(turn(a))
 
 
-def problems(layout, gore):
+def shapes(layout, looks):
+    """The looks to check: those given, and each name of the looks that change which elements are drawn."""
+    used = {condition.lstrip("!").split("=")[0] for element in layout["elements"]
+            for condition in element.get("when", []) if "=" in condition}
+    yield "", looks
+    for look in sorted(used):
+        for name in layout["looks"][look]:
+            if name != looks[look]:
+                yield f"{look}={name}, ", looks | {look: name}
+
+
+def problems(layout, gore, looks):
     """What STYLE.md forbids, as far as it can be measured."""
     found = []
     for number, element in enumerate(layout["elements"]):
@@ -227,17 +261,18 @@ def problems(layout, gore):
             found.append(f"element {number}: bone only {min(size):.2f} thick, 0.6 is the least")
     alone = [(f"{'skinned, ' * skinned}{part} gone", [part] + ["skin"] * skinned, True)
              for part in layout["parts"] if part != "skin" for skinned in (False, True)]
-    for pose in layout["poses"]:
+    views = [(pose, *shape) for pose in layout["poses"] for shape in shapes(layout, looks)]
+    for pose, shape, worn in views:
         for stage, removed, drained in STAGES + alone:
-            faces = list(quads(layout, gore, pose, set(removed), drained))
+            faces = list(quads(layout, gore, pose, set(removed), drained, worn))
             at = np.array([f[0] for f in faces])
             low, high = at[..., 1].min(), at[..., 1].max()
             if (stage, removed, drained) in alone:
                 pass                                    # less of the animal, so its reach says nothing
             elif pose == "lying" and not -0.5 <= low <= 0.5:
-                found.append(f"{stage} lying: its lowest point is at {low:.1f}, not between -0.5 and 0.5")
+                found.append(f"{shape}{stage} lying: its lowest point is at {low:.1f}, not between -0.5 and 0.5")
             elif pose == "hanging" and (low < -16 or high > 24):
-                found.append(f"{stage} hanging: from {low:.1f} to {high:.1f}, more than -16 to 24")
+                found.append(f"{shape}{stage} hanging: from {low:.1f} to {high:.1f}, more than -16 to 24")
             normal = np.array([f[1] / np.linalg.norm(f[1]) for f in faces])
             along = np.einsum("ij,ij->i", normal, at[:, 0])
             for i in range(len(faces)):
@@ -246,7 +281,7 @@ def problems(layout, gore):
                 for j in np.nonzero(near)[0] + i + 1:
                     area = overlap(at[i], at[j], normal[i])
                     if area > 0.05:
-                        found.append(f"{stage} {pose}: elements {faces[i][4]} and {faces[j][4]} have faces in one plane, "
+                        found.append(f"{shape}{stage} {pose}: elements {faces[i][4]} and {faces[j][4]} have faces in one plane, "
                                      f"overlapping by {area:.1f} square pixels")
     return list(dict.fromkeys(found))
 
@@ -259,7 +294,7 @@ def draw(faces, textures, yaw, pitch, size, scale, centre, floor):
     depth = np.full((size, size), 1e9)
     view = rotation([-pitch, 0, 0]) @ rotation([0, -yaw, 0])
 
-    def triangle(at, uv, texture, texture_size, shade):
+    def triangle(at, uv, texture, texture_size, shade):         # shade is one number, or one for each colour
         s = np.stack([size / 2 + at[:, 0] * scale, size / 2 - at[:, 1] * scale], 1)
         x0, y0 = np.maximum(np.floor(s.min(0)).astype(int), 0)
         x1, y1 = np.minimum(np.ceil(s.max(0)).astype(int), size - 1)
@@ -281,11 +316,12 @@ def draw(faces, textures, yaw, pitch, size, scale, centre, floor):
         image[spot][ok] = np.clip(pixels[..., :3][ok] * shade, 0, 255)
         depth[spot][ok] = z[ok]
 
-    def quad(at, normal, uv, texture, _=None):
+    def quad(at, normal, uv, texture, _=None, tint="#FFFFFF"):
         u0, v0, u1, v1 = uv
         eu, ev = .02 * np.sign(u1 - u0), .02 * np.sign(v1 - v0)
         uv = [(u0 + eu, v0 + ev), (u0 + eu, v1 - ev), (u1 - eu, v1 - ev), (u1 - eu, v0 + ev)]
         shade = min(1, .4 + .6 * sum(max(0, normal @ light) for light in LIGHTS))
+        shade = shade * np.array([int(tint[i:i + 2], 16) for i in (1, 3, 5)]) / 255
         at = (at - centre) @ view.T
         for i in ([0, 1, 2], [0, 2, 3]):
             triangle(at[i], [uv[j] for j in i], *textures[texture], shade)
@@ -299,12 +335,22 @@ def draw(faces, textures, yaw, pitch, size, scale, centre, floor):
     return Image.fromarray(image)
 
 
+def pair(text):
+    """An argument such as coat=black."""
+    name, equals, value = text.partition("=")
+    if not (name and equals and value):
+        raise argparse.ArgumentTypeError(f"{text!r} must be NAME=VALUE")
+    return name, value
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("hide")
     parser.add_argument("sheet")
     parser.add_argument("--layout", default=str(ASSETS / "carcasses/cow.json"))
     parser.add_argument("--gore", default=str(ASSETS / "textures/entity/gore.png"))
+    parser.add_argument("--look", type=pair, action="append", default=[], metavar="LOOK=NAME")
+    parser.add_argument("--texture", type=pair, action="append", default=[], metavar="NAME=PNG")
     parser.add_argument("--stages", default="0,1,2,3,4,5")
     parser.add_argument("--size", type=int, default=320)
     parser.add_argument("--views", default="lying:180:-30,lying:120:-28,lying:325:-28,hanging:180:-5,hanging:325:-8")
@@ -320,13 +366,19 @@ def main():
     load = lambda path: np.array(Image.open(path).convert("RGBA"))
     textures = {"hide": (load(args.hide), layout["texture_size"]), "gore": (load(args.gore), gore["size"]),
                 "floor": (tile, (16, 16))}
+    extra = dict(args.texture)
+    if extra.keys() != layout.get("textures", {}).keys():
+        raise SystemExit(f"--texture NAME=PNG is needed for each of {list(layout.get('textures', {})) or 'none'}")
+    for name, path in extra.items():
+        textures[f"hide {name}"] = load(path), layout["textures"][name]["texture_size"]
+    looks = chosen(layout, args.look)
     stages = [STAGES[int(s)] if s.isdigit() else (s, s.split("+"), True) for s in args.stages.split(",")]
     views = [(v.split(":")[0], *map(float, v.split(":")[1:])) for v in args.views.split(",")]
 
     sheet = Image.new("RGB", (args.size * len(stages), args.size * len(views)))
     for i, (name, removed, drained) in enumerate(stages):
         for j, (pose, yaw, pitch) in enumerate(views):
-            faces = list(quads(layout, gore, pose, set(removed), drained))
+            faces = list(quads(layout, gore, pose, set(removed), drained, looks))
             centre = np.array([0, 5, -3.]) if pose == "lying" else np.array([0, 1., 0])
             picture = draw(faces, textures, yaw, pitch, args.size, args.size / 46, centre, 0 if pose == "lying" else -24)
             ImageDraw.Draw(picture).text((4, 4), f"{name} {pose} {yaw:g}", fill=(255, 255, 255))
@@ -345,7 +397,7 @@ def main():
     sheet.save(args.sheet)
     print("wrote", args.sheet)
     if args.check:
-        found = problems(layout, gore)
+        found = problems(layout, gore, looks)
         print("\n".join(found) or "check: nothing found")
         raise SystemExit(1 if found else 0)
 

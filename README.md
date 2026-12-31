@@ -80,7 +80,7 @@ A look is something that differs between animals of one species, such as the coa
 | `default` | One of the names. Used when the animal has no such value or one without a name, which logs a warning once, and for a carcass that doesn't say | the file is rejected |
 | `part` | The look is forgotten once this part is gone | it is never forgotten |
 
-Looks and names use `a-z`, `0-9` and `_`. The [loot](#loot-by-look) can depend on them.
+Looks and names use `a-z`, `0-9` and `_`. The [layout file](#drawing-carcasses) and the [loot](#loot-by-look) can depend on them.
 
 `starts_without` is for a part that an animal can lose alive. For each part it has the `nbt` to read, and the `values` with which the part is already gone. A sheep with its wool as a part of its own:
 
@@ -167,7 +167,8 @@ Everything is in pixels, 16 to a block. In the animal's own space, x points to i
 
 | Key | Meaning |
 | --- | --- |
-| `texture`, `texture_size` | The mob's texture, and the size its coordinates are given in |
+| `texture`, `texture_size` | The mob's texture, and the size its coordinates are given in. The texture may depend on a [look](#drawing-looks) |
+| `looks`, `textures`, `tints` | Optional: the looks it draws, more textures and colours, see [Drawing looks](#drawing-looks) |
 | `palette` | The colour of the meat: `red` or `pink`. Required: without it, or with another name, the file is rejected |
 | `parts` | The parts that can be cut off. `skin` turns the hide into meat |
 | `unwraps` | `[u, v, width, height, depth]` of each box in the mob's texture, laid out as in vanilla |
@@ -182,8 +183,9 @@ Turns are degrees about x, then y, then z.
 | `joint`, `box` | The joint it hangs on, and two corners in that joint's space |
 | `path`, `size` | Instead of `box`: a bar through a list of points, `size` thick across x and y. Ribs are made of these |
 | `part` | Drawn only while this part is there |
-| `when` | All must hold: a part name (there), `!part` (gone), `drained` (also while bleeding), `!drained`, `lying`, `hanging` |
+| `when` | All must hold: a part name (there), `!part` (gone), `drained` (also while bleeding), `!drained`, `lying`, `hanging`, `coat=black` (this look has this name), `!coat=black` |
 | `hide`, `slice` | Paints it from an unwrap of the mob's texture, using this piece of it (two corners, default all) |
+| `texture`, `tint` | With `hide`: uses one of `textures` instead of the mob's texture, and multiplies it by one of `tints`. The meat under it is never tinted |
 | `ends` | Other places in the mob's texture for the `top` and `bottom` faces, each `[u1, v1, u2, v2]`. Needed when a box is cut into pieces: without it, every piece of a leg ends in the hoof's sole. Not used once it turns to meat |
 | `meat` | Paints it from an unwrap in `gore.json` once the skin is gone. With `hide`, the same `slice` is used, scaled to the size of the painted animal. Without `hide`, it is drawn only when skinned |
 | `inset` | How much slimmer it gets in x and z when it turns to meat |
@@ -192,6 +194,39 @@ Turns are degrees about x, then y, then z.
 | `mirror`, `repeat` | Also draws it with x negated; `[count, dx, dy, dz]` draws copies |
 
 A mistake in a file is logged as an error that names the element, and only that species isn't drawn.
+
+#### Drawing looks
+
+A layout can draw the [looks](#looks) that the species file names. Each coat of a rabbit has a texture of its own:
+
+```json
+"looks": {"coat": ["brown", "black"]},
+"texture": {"look": "coat", "values": {
+  "brown": "minecraft:textures/entity/rabbit/brown.png",
+  "black": "minecraft:textures/entity/rabbit/black.png"
+}},
+"texture_size": [64, 32]
+```
+
+The wool of a sheep has a second texture, coloured by a tint:
+
+```json
+"looks": {"wool": ["white", "red"]},
+"texture": "minecraft:textures/entity/sheep/sheep.png",
+"textures": {"wool": {"texture": "minecraft:textures/entity/sheep/sheep_fur.png", "texture_size": [64, 32]}},
+"tints": {"wool": {"look": "wool", "values": {"white": "#E6E6E6", "red": "#84221C"}}},
+"elements": [
+  {"part": "wool", "joint": "middle", "box": [-6, -3, -5, 6, 3, 5], "hide": "body", "texture": "wool", "tint": "wool"}
+]
+```
+
+| Key | Meaning |
+| --- | --- |
+| `looks` | The looks that this layout draws, each with its names, as in the species file. A name that isn't listed is drawn as the first one, with one warning |
+| `textures` | More textures, each with a `texture` and its own `texture_size` |
+| `tints` | Colours, as `#RRGGBB` |
+
+A `texture` or a tint is either one value, or `look` and `values` with one for every name of that look. Textures are drawn in the order of the file, after the mob's own and before the meat. Each one that shows is one more draw call for each carcass; different coats and tints cost nothing extra.
 
 The meat, fat, bone and blood in `textures/entity/gore.png` are generated and shared by all species. The file has one block of tiles for each palette, with the same shapes in other colours, and `gore.json` lists the palettes. Three tools help, and need no game:
 
@@ -202,7 +237,7 @@ python3 tools/fit_layout.py scale new.json ...       # a first layout for an ani
 python3 tools/fit_layout.py wounds pig.json species.json --write    # the wounds of a species file, from the pose
 ```
 
-`cow.png` is the mob's texture, from the game or a resource pack. `preview_layout.py --help` lists the options; `--check` looks for faces that flicker, pieces that are too thin and poses that don't fit. It does the same maths as `CarcassLayout.java`, so change both together. `fit_layout.py --help` lists what `scale` needs, and the [style guide](STYLE.md#working-method) says when to use it.
+`cow.png` is the mob's texture, from the game or a resource pack. `preview_layout.py --help` lists the options: `--look coat=black` picks a look, and `--texture wool=sheep_fur.png` gives the picture of one of `textures`; `--check` looks for faces that flicker, pieces that are too thin and poses that don't fit. It does the same maths as `CarcassLayout.java`, so change both together. `fit_layout.py --help` lists what `scale` needs, and the [style guide](STYLE.md#working-method) says when to use it.
 
 ### Publishing to CurseForge
 

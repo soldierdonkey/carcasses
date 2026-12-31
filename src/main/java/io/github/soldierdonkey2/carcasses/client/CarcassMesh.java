@@ -10,9 +10,13 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.AABB;
 import org.joml.Vector3f;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -20,13 +24,13 @@ import java.util.Set;
  * bottom centre of its block.
  */
 final class CarcassMesh {
-    private static final RenderType GORE = RenderType.entityCutoutNoCull(
+    static final RenderType GORE = RenderType.entityCutoutNoCull(
             new ResourceLocation(Carcasses.MOD_ID, "textures/entity/gore.png"));
     /** In texels. Keeps a face from picking up its neighbour in the texture along its edge. */
     private static final float EDGE = 0.02F;
 
     /** What must hold for a quad to be drawn. A null {@code drained} means either; bleeding counts as drained. */
-    record When(Set<String> present, Set<String> gone, Boolean drained) {
+    record When(Set<String> present, Set<String> gone, Boolean drained, List<LayoutLook.Test> looks) {
         boolean holds(CarcassState state) {
             if (drained != null && drained != (state.drained() || state.bleed() > 0)) {
                 return false;
@@ -36,45 +40,63 @@ final class CarcassMesh {
                     return false;
                 }
             }
-            return state.removed().containsAll(gone);
+            if (!state.removed().containsAll(gone)) {
+                return false;
+            }
+            for (LayoutLook.Test look : looks) {
+                if (!look.holds(state)) {
+                    return false;
+                }
+            }
+            return true;
         }
     }
 
-    /** Quads with the same condition, 8 numbers a vertex: position, texture, normal. */
-    private record Group(When when, float[] vertices) {}
+    /** A texture that quads are painted from, which may depend on a look, and the size its coordinates are given in. */
+    record Paint(LayoutLook.Values<RenderType> type, float[] size) {}
 
-    private final RenderType hideType;
-    private final List<Group> hide;
-    private final List<Group> gore;
+    /** Quads with the same condition and tint (or null), 8 numbers a vertex: position, texture, normal. */
+    private record Group(When when, @Nullable LayoutLook.Values<Integer> tint, float[] vertices) {}
+
+    /** The quads of one texture. */
+    private record Layer(LayoutLook.Values<RenderType> type, List<Group> groups) {}
+
+    private final List<Layer> layers;
     private final AABB bounds;
 
-    private CarcassMesh(ResourceLocation texture, List<Group> hide, List<Group> gore, AABB bounds) {
-        hideType = RenderType.entityCutoutNoCull(texture);
-        this.hide = hide;
-        this.gore = gore;
+    private CarcassMesh(List<Layer> layers, AABB bounds) {
+        this.layers = layers;
         this.bounds = bounds;
     }
 
-    /** Draws hide first, then gore: two batches. The pose stack must be at the bottom centre, turned to the facing. */
+    /**
+     * Draws one batch for each texture that shows: hide, further textures, gore. The pose stack must be at the bottom
+     * centre, turned to the facing.
+     */
     void draw(CarcassState state, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
-        draw(hide, hideType, state, pose, buffers, light, overlay);
-        draw(gore, GORE, state, pose, buffers, light, overlay);
+        for (Layer layer : layers) {
+            draw(layer, state, pose, buffers, light, overlay);
+        }
     }
 
-    private static void draw(List<Group> groups, RenderType type, CarcassState state, PoseStack pose,
-            MultiBufferSource buffers, int light, int overlay) {
+    private static void draw(Layer layer, CarcassState state, PoseStack pose, MultiBufferSource buffers, int light,
+            int overlay) {
         VertexConsumer buffer = null;
         PoseStack.Pose last = pose.last();
-        for (Group group : groups) {
+        for (Group group : layer.groups) {
             if (!group.when.holds(state)) {
                 continue;
             }
             if (buffer == null) {
-                buffer = buffers.getBuffer(type);
+                buffer = buffers.getBuffer(layer.type.of(state));
             }
+            int tint = group.tint == null ? 0xFFFFFF : group.tint.of(state);
+            int red = tint >> 16 & 255;
+            int green = tint >> 8 & 255;
+            int blue = tint & 255;
             float[] v = group.vertices;
             for (int i = 0; i < v.length; i += 8) {
-                buffer.vertex(last.pose(), v[i], v[i + 1], v[i + 2]).color(255, 255, 255, 255).uv(v[i + 3], v[i + 4])
+                buffer.vertex(last.pose(), v[i], v[i + 1], v[i + 2]).color(red, green, blue, 255).uv(v[i + 3], v[i + 4])
                         .overlayCoords(overlay).uv2(light).normal(last.normal(), v[i + 5], v[i + 6], v[i + 7])
                         .endVertex();
             }
@@ -89,8 +111,8 @@ final class CarcassMesh {
     /** Size of the whole, fresh animal, in pixels, to compare with tools/preview_layout.py. */
     String describe() {
         int quads = 0;
-        for (List<Group> groups : List.of(hide, gore)) {
-            for (Group group : groups) {
+        for (Layer layer : layers) {
+            for (Group group : layer.groups) {
                 quads += group.when.holds(CarcassState.DEFAULT) ? group.vertices.length / 32 : 0;
             }
         }
@@ -99,17 +121,17 @@ final class CarcassMesh {
     }
 
     static final class Builder {
-        private final ResourceLocation texture;
-        private final List<Group> hide = new ArrayList<>();
-        private final List<Group> gore = new ArrayList<>();
+        private final Map<Paint, List<Group>> layers = new LinkedHashMap<>();
         private AABB bounds;
 
-        Builder(ResourceLocation texture) {
-            this.texture = texture;
+        /** @param paints every texture, in the order they are drawn */
+        Builder(List<Paint> paints) {
+            paints.forEach(paint -> layers.put(paint, new ArrayList<>()));
         }
 
         /** Adds a quad given in pose space: pixels, with x and y pointing the other way than in blocks. */
-        void add(boolean isHide, When when, Vector3f[] corners, Vector3f normal, float[] uv, float[] textureSize) {
+        void add(Paint paint, When when, @Nullable LayoutLook.Values<Integer> tint, Vector3f[] corners,
+                Vector3f normal, float[] uv) {
             float u = Math.signum(uv[2] - uv[0]) * EDGE;
             float v = Math.signum(uv[3] - uv[1]) * EDGE;
             float[] us = {uv[0] + u, uv[0] + u, uv[2] - u, uv[2] - u};
@@ -119,7 +141,7 @@ final class CarcassMesh {
                 float x = -corners[i].x / 16;
                 float y = -corners[i].y / 16;
                 float z = corners[i].z / 16;
-                float[] vertex = {x, y, z, us[i] / textureSize[0], vs[i] / textureSize[1], -normal.x, -normal.y,
+                float[] vertex = {x, y, z, us[i] / paint.size[0], vs[i] / paint.size[1], -normal.x, -normal.y,
                         normal.z};
                 System.arraycopy(vertex, 0, vertices, 8 * i, 8);
                 if (when.holds(CarcassState.DEFAULT)) {
@@ -127,29 +149,31 @@ final class CarcassMesh {
                     bounds = bounds == null ? point : bounds.minmax(point);
                 }
             }
-            (isHide ? hide : gore).add(new Group(when, vertices));
+            layers.get(paint).add(new Group(when, tint, vertices));
         }
 
         CarcassMesh build() {
             AABB size = bounds == null ? new AABB(0, 0, 0, 1, 1, 1) : bounds;
-            return new CarcassMesh(texture, merge(hide), merge(gore), size);
+            return new CarcassMesh(layers.entrySet().stream()
+                    .map(layer -> new Layer(layer.getKey().type, merge(layer.getValue()))).toList(), size);
         }
 
-        /** Joins neighbours with the same condition, so that it is checked once. */
+        /** Joins neighbours with the same condition and tint, so that they are looked up once. */
         private static List<Group> merge(List<Group> groups) {
             List<Group> merged = new ArrayList<>();
             int end;
             for (int start = 0; start < groups.size(); start = end) {
-                When when = groups.get(start).when;
+                Group first = groups.get(start);
                 end = start;
-                while (end < groups.size() && groups.get(end).when.equals(when)) {
+                while (end < groups.size() && groups.get(end).when.equals(first.when)
+                        && Objects.equals(groups.get(end).tint, first.tint)) {
                     end++;
                 }
                 float[] vertices = new float[32 * (end - start)];
                 for (int i = start; i < end; i++) {
                     System.arraycopy(groups.get(i).vertices, 0, vertices, 32 * (i - start), 32);
                 }
-                merged.add(new Group(when, vertices));
+                merged.add(new Group(first.when, first.tint, vertices));
             }
             return List.copyOf(merged);
         }

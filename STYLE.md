@@ -70,6 +70,7 @@ Take the sizes from the living mob: the body, head and legs of its vanilla model
 - Something the texture has its own unwrap for (horn, udder, snout, ears) is a box of its own.
 - Features painted on another box, such as a pig's ears, stay painted. If the texture paints something that you add as a box (a pig's tail, a cow's udder), cover the paint: take the slice from elsewhere, or for the end of a box use `ends`, which works on the body too.
 - Leave out (`omit`) the faces buried in the next section.
+- An outer layer that the game draws from a texture of its own, such as a sheep's wool or a villager's robe, is a layer of its own here too: elements with their own `part`, `texture` and, if the game colours it, `tint`. Each texture that shows is one more draw call for each carcass, so leave out what it fully covers with `"when": ["!wool"]`.
 
 ![Dark bands at the joints without `ends`](docs/style/bad_ends.png)
 
@@ -234,7 +235,7 @@ A palette changes the meat, its dark seams, the thin fat and, slightly, the thic
 4. **Split what got too large, and merge what got too small**, in the order [below](#small-bodies). Merging applies piece by piece: a pig needs it only for its legs.
 5. **Redraw the head by hand.** It never scales.
 6. **Fix the poses.** The script keeps the turns it started from, moves `root` until the body lies on the floor and the hooves reach 23.6, and turns the neck and the legs until they rest on the floor. What is left: the legs it says it couldn't bring down, the `shifts` of short hind legs, the tail, and the head once it is redrawn. When you change the legs or the body, check all of it again.
-7. **Preview** after each change, at all stages. `--check` also tries each part gone alone:
+7. **Preview** after each change, at all stages. `--check` also tries each part gone alone, and every look that changes the shape:
 
    ```
    python3 tools/preview_layout.py mob.png sheet.png --layout pig.json --floor --check
@@ -259,6 +260,7 @@ A palette changes the meat, its dark seams, the thin fat and, slightly, the thic
 | Close up, from the front, the head and behind | `--size 900 --stages 1,3 --views lying:150:-20,lying:20:-35,lying:100:-10` |
 | Hanging, front and back | `--size 900 --stages 1,5 --views hanging:200:0,hanging:0:0` |
 | Each part gone alone | `--stages head,right_foreleg,left_foreleg,shoulder,middle,right_hindleg,left_hindleg,rump`, and the same with `skin+` before each |
+| Each name of a [look](README.md#drawing-looks) that has its own texture, tint or shape | `--look coat=black`, with that name's texture as `mob.png` |
 | The same views of the cow | to compare |
 
 The pictures in this guide are made by [`gen_style_pictures.py`](tools/gen_style_pictures.py) with a plain cow texture of our own. Pictures made with a mob's real texture stay out of the repo.

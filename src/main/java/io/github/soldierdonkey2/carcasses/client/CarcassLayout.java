@@ -5,16 +5,19 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import io.github.soldierdonkey2.carcasses.CarcassPose;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.GsonHelper;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -35,9 +38,12 @@ final class CarcassLayout {
 
     private final JsonObject json;
     private final JsonObject gore;
-    private final ResourceLocation texture;
-    private final float[] textureSize;
-    private final float[] goreSize;
+    private final Map<String, LayoutLook> looks = new HashMap<>();
+    private final CarcassMesh.Paint hide;
+    /** By name, in the order of the file, which is the order they are drawn in. */
+    private final Map<String, CarcassMesh.Paint> textures = new LinkedHashMap<>();
+    private final CarcassMesh.Paint meat;
+    private final Map<String, LayoutLook.Values<Integer>> tints = new HashMap<>();
     /** How far down in gore.png the tiles of this animal's meat palette start. */
     private final int paletteV;
     private final Set<String> parts = new HashSet<>();
@@ -45,9 +51,18 @@ final class CarcassLayout {
     private CarcassLayout(JsonObject json, JsonObject gore) {
         this.json = json;
         this.gore = gore;
-        texture = new ResourceLocation(GsonHelper.getAsString(json, "texture"));
-        textureSize = floats(json, "texture_size", 2);
-        goreSize = floats(gore, "size", 2);
+        GsonHelper.getAsJsonObject(json, "looks", new JsonObject()).asMap().forEach((look, list) -> {
+            List<String> names = new ArrayList<>();
+            GsonHelper.convertToJsonArray(list, look).forEach(name -> names.add(name.getAsString()));
+            require(!names.isEmpty(), "looks: %s has no names", look);
+            looks.put(look, new LayoutLook(look, List.copyOf(names)));
+        });
+        hide = paint("texture", json);
+        GsonHelper.getAsJsonObject(json, "textures", new JsonObject()).asMap().forEach((name, texture) -> textures
+                .put(name, paint("textures: " + name, GsonHelper.convertToJsonObject(texture, name))));
+        meat = new CarcassMesh.Paint(LayoutLook.Values.single(CarcassMesh.GORE), floats(gore, "size", 2));
+        GsonHelper.getAsJsonObject(json, "tints", new JsonObject()).asMap()
+                .forEach((name, tint) -> tints.put(name, values("tints: " + name, tint, CarcassLayout::colour)));
         JsonObject palettes = GsonHelper.getAsJsonObject(gore, "palettes");
         require(json.has("palette"), "'palette' is missing; it can be %s", palettes.keySet());
         String palette = GsonHelper.getAsString(json, "palette");
@@ -68,7 +83,10 @@ final class CarcassLayout {
 
     CarcassMesh bake(CarcassPose pose) {
         Map<String, Matrix4f> joints = joints(pose);
-        CarcassMesh.Builder mesh = new CarcassMesh.Builder(texture);
+        List<CarcassMesh.Paint> paints = new ArrayList<>(textures.values());
+        paints.add(0, hide);
+        paints.add(meat);
+        CarcassMesh.Builder mesh = new CarcassMesh.Builder(paints);
         JsonArray elements = GsonHelper.getAsJsonArray(json, "elements");
         for (int i = 0; i < elements.size(); i++) {
             try {
@@ -78,6 +96,50 @@ final class CarcassLayout {
             }
         }
         return mesh.build();
+    }
+
+    // ---- looks ----
+
+    /** The texture that {@code json} names, for each name of a look or one for all, and its size. */
+    private CarcassMesh.Paint paint(String where, JsonObject json) {
+        require(json.has("texture"), "%s is missing", where);
+        return new CarcassMesh.Paint(values(where, json.get("texture"),
+                id -> RenderType.entityCutoutNoCull(new ResourceLocation(id))), floats(json, "texture_size", 2));
+    }
+
+    /** One value for every carcass, or {@code {"look", "values"}} with one for each name that the look has here. */
+    private <T> LayoutLook.Values<T> values(String where, JsonElement json, Function<String, T> read) {
+        try {
+            if (!json.isJsonObject()) {
+                return LayoutLook.Values.single(read.apply(GsonHelper.convertToString(json, "value")));
+            }
+            LayoutLook look = look(GsonHelper.getAsString(json.getAsJsonObject(), "look"));
+            Map<String, T> values = new HashMap<>();
+            GsonHelper.getAsJsonObject(json.getAsJsonObject(), "values").asMap().forEach((name, value) -> {
+                requireName(look, name);
+                values.put(name, read.apply(GsonHelper.convertToString(value, name)));
+            });
+            for (String name : look.names()) {
+                require(values.containsKey(name), "no value for %s=%s", look.name(), name);
+            }
+            return new LayoutLook.Values<>(look, Map.copyOf(values));
+        } catch (RuntimeException e) {
+            throw new JsonParseException(where + ": " + e.getMessage(), e);
+        }
+    }
+
+    private LayoutLook look(String name) {
+        require(looks.containsKey(name), "unknown look '%s'", name);
+        return looks.get(name);
+    }
+
+    private static void requireName(LayoutLook look, String name) {
+        require(look.names().contains(name), "'%s' is not a name of %s", name, look.name());
+    }
+
+    private static int colour(String text) {
+        require(text.matches("#[0-9A-Fa-f]{6}"), "'%s' is no colour like #84221C", text);
+        return Integer.parseInt(text.substring(1), 16);
     }
 
     // ---- joints ----
@@ -148,6 +210,7 @@ final class CarcassLayout {
         Set<String> present = new HashSet<>();
         Set<String> gone = new HashSet<>();
         Boolean drained = null;
+        List<LayoutLook.Test> tests = new ArrayList<>();
         boolean inPose = true;
         if (element.has("part")) {
             present.add(part(GsonHelper.getAsString(element, "part")));
@@ -159,42 +222,66 @@ final class CarcassLayout {
                 drained = !not;
             } else if (key.equals(LYING) || key.equals(HANGING)) {
                 inPose &= key.equals(pose.getSerializedName()) != not;
+            } else if (key.contains("=")) {
+                LayoutLook look = look(key.substring(0, key.indexOf('=')));
+                String name = key.substring(key.indexOf('=') + 1);
+                requireName(look, name);
+                tests.add(new LayoutLook.Test(look, name, not));
             } else {
                 (not ? gone : present).add(part(key));
             }
         }
 
         // Read even when this pose leaves it out, so that a mistake is always reported.
-        boolean meat = element.has("meat");
-        if (meat && !element.has("hide")) {
+        boolean turnsToMeat = element.has("meat");
+        if (turnsToMeat && !element.has("hide")) {
             gone.add(part(SKIN));
         }
         if (!element.has("hide")) {
+            for (String key : List.of("texture", "tint")) {
+                require(!element.has(key), "'%s' needs 'hide'", key);
+            }
             List<Quad> quads = element.has("path") ? path(element, joint) : box(element, joint, false);
-            add(mesh, inPose, false, new CarcassMesh.When(present, gone, drained), quads);
-        } else if (!meat) {
-            add(mesh, inPose, true, new CarcassMesh.When(present, gone, drained), box(element, joint, false));
+            add(mesh, inPose, meat, new CarcassMesh.When(present, gone, drained, tests), null, quads);
+            return;
+        }
+        CarcassMesh.Paint paint = hide;
+        if (element.has("texture")) {
+            String name = GsonHelper.getAsString(element, "texture");
+            require(textures.containsKey(name), "unknown texture '%s'", name);
+            paint = textures.get(name);
+        }
+        LayoutLook.Values<Integer> tint = null;
+        if (element.has("tint")) {
+            String name = GsonHelper.getAsString(element, "tint");
+            require(tints.containsKey(name), "unknown tint '%s'", name);
+            tint = tints.get(name);
+        }
+        if (!turnsToMeat) {
+            add(mesh, inPose, paint, new CarcassMesh.When(present, gone, drained, tests), tint,
+                    box(element, joint, false));
         } else {
             Set<String> withSkin = new HashSet<>(present);
             withSkin.add(part(SKIN));
             Set<String> skinned = new HashSet<>(gone);
             skinned.add(SKIN);
-            add(mesh, inPose, true, new CarcassMesh.When(withSkin, gone, drained), box(element, joint, false));
-            add(mesh, inPose, false, new CarcassMesh.When(present, skinned, drained), box(element, joint, true));
+            add(mesh, inPose, paint, new CarcassMesh.When(withSkin, gone, drained, tests), tint,
+                    box(element, joint, false));
+            add(mesh, inPose, meat, new CarcassMesh.When(present, skinned, drained, tests), null,
+                    box(element, joint, true));
         }
     }
 
-    private void add(CarcassMesh.Builder mesh, boolean inPose, boolean hide, CarcassMesh.When when,
-            List<Quad> quads) {
+    private static void add(CarcassMesh.Builder mesh, boolean inPose, CarcassMesh.Paint paint, CarcassMesh.When when,
+            @Nullable LayoutLook.Values<Integer> tint, List<Quad> quads) {
         if (inPose) {
-            quads.forEach(quad -> mesh.add(hide, when, quad.corners, quad.normal, quad.uv,
-                    hide ? textureSize : goreSize));
+            quads.forEach(quad -> mesh.add(paint, when, tint, quad.corners, quad.normal, quad.uv));
         }
     }
 
     private record Quad(Vector3f[] corners, Vector3f normal, float[] uv) {}
 
-    /** A box in the joint's space, painted from the mob's texture, from skinned meat, or with a gore tile. */
+    /** A box in the joint's space, painted from a texture of the mob, from skinned meat, or with a gore tile. */
     private List<Quad> box(JsonObject element, Matrix4f joint, boolean skinned) {
         float[] box = floats(element, "box", 6);
         Function<Face, float[]> uv;

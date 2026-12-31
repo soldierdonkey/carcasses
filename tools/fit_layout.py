@@ -394,7 +394,7 @@ def as_text(layout):
 
     parts = []
     for key, value in layout.items():
-        if key in ("unwraps", "joints"):
+        if key in ("unwraps", "joints", "looks", "textures", "tints"):
             value = rows(value, "  ")
         elif key == "poses":
             value = "{\n" + ",\n".join(f"    {line(k)}: {pose(v)}" for k, v in value.items()) + "\n  }"
@@ -429,7 +429,8 @@ def scale_command(args):
 # Wounds
 
 def visible(layout, pose, removed, drained=True):
-    return {n for n, e in enumerate(layout["elements"]) if preview.shown(e, removed, drained, pose)}
+    looks = preview.chosen(layout)
+    return {n for n, e in enumerate(layout["elements"]) if preview.shown(e, removed, drained, pose, looks)}
 
 
 def in_block(joints, joint, point):

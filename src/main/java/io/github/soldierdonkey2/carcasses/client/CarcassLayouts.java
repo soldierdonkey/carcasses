@@ -27,7 +27,7 @@ final class CarcassLayouts extends SimpleJsonResourceReloadListener {
             new ResourceLocation(Carcasses.MOD_ID, "textures/entity/gore.json");
 
     private static Map<ResourceLocation, Map<CarcassPose, CarcassMesh>> meshes = Map.of();
-    private static final Set<ResourceLocation> WARNED = new HashSet<>();
+    private static final Set<Object> WARNED = new HashSet<>();
 
     CarcassLayouts() {
         super(GSON, "carcasses");
@@ -37,12 +37,17 @@ final class CarcassLayouts extends SimpleJsonResourceReloadListener {
     static CarcassMesh get(ResourceLocation species, CarcassPose pose) {
         Map<CarcassPose, CarcassMesh> poses = meshes.get(species);
         if (poses == null) {
-            if (WARNED.add(species)) {
-                Carcasses.LOGGER.warn("[Carcasses] no carcass layout for {}, so it is not drawn", species);
-            }
+            warnOnce(species, "[Carcasses] no carcass layout for {}, so it is not drawn", species);
             return null;
         }
         return poses.get(pose);
+    }
+
+    /** Logs a warning about {@code what} the first time after each load, as drawing comes back to it every frame. */
+    static void warnOnce(Object what, String message, Object... values) {
+        if (WARNED.add(what)) {
+            Carcasses.LOGGER.warn(message, values);
+        }
     }
 
     @Override
