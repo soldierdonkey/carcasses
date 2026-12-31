@@ -99,6 +99,17 @@ def stiff(cow):
     return layout
 
 
+def thin_neck(cow):
+    """The head 2 further out, on a neck 0.7 times as thick."""
+    layout = copy.deepcopy(cow)
+    layout["joints"]["neck"]["at"][1] -= 2
+    for e in layout["elements"]:
+        if e["joint"] == "neck" and "hide" in e:
+            x0, y0, z0, x1, y1, z1 = e["box"]
+            e["box"] = [x0 * 0.7, y0, z0 * 0.7, x1 * 0.7, y1 + 1, z1 * 0.7]
+    return layout
+
+
 def crude(elements):
     """One box for each section of the body and each half of a leg."""
     kept, seen = [], set()
@@ -156,6 +167,8 @@ def main():
                        drawing.picture(stiff(cow), 0, "lying", 150, -28, "bad: stiff")]],
         "bad_crude": [[drawing.picture(cow, 0, "lying", 20, -30, "good: split"),
                        drawing.picture(changed(cow, crude), 0, "lying", 20, -30, "bad: one box a section")]],
+        "bad_neck": [[drawing.picture(cow, 0, "lying", 0, -25, "good: short and thick", 1.7, (5, 5, -3)),
+                      drawing.picture(thin_neck(cow), 0, "lying", 0, -25, "bad: long and thin", 1.7, (5, 5, -3))]],
         "bad_ends": [[drawing.picture(cow, 0, "lying", 160, -30, "good: with ends", 2, (0, 5, -7)),
                       drawing.picture(changed(cow, no_ends), 0, "lying", 160, -30, "bad: without ends", 2, (0, 5, -7))]],
         "bad_tiled": [[drawing.picture(cow, 3, "lying", 20, -30, "good: painted body"),

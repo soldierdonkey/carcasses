@@ -2,13 +2,15 @@
 """Fits a carcass layout to an animal of another size, and works out where a species' wounds are.
 
     python3 tools/fit_layout.py scale <new.json> --texture ID --texture-size W H --palette NAME
-        --unwrap head=U,V,WIDTH,HEIGHT,DEPTH --unwrap body=... --unwrap leg=... [--unwrap snout=...]
+        --unwrap head=U,V,WIDTH,HEIGHT,DEPTH --unwrap body=... --unwrap leg=... [--unwrap snout=...] --head-gap PIXELS
         [--size body=WIDTH,LENGTH,DEPTH] [--from cow.json] [--legs-from pig.json] [--tail LENGTH] [--force]
     python3 tools/fit_layout.py wounds <layout.json> <species.json> [--write | --check] [--tolerance 1]
 
 scale makes a first version of a layout: joints, boxes, ribs, slices and poses of the --from layout, for a body with
 these unwraps. --size gives head, body or leg in pixels in the world, if the game draws the mob larger or smaller than
-its texture. --legs-from takes the legs from another layout. --tail is the tail's length in pixels, 0 for none.
+its texture. --head-gap is how far the head of the living mob stands off its body, below 0 if it is set into it. The
+neck's length and thickness come from it, the head and the shoulder. --legs-from takes the legs from another layout.
+--tail is the tail's length in pixels, 0 for none.
 Boxes whose unwrap isn't given are left out. It draws no head and merges or splits nothing: it lists what STYLE.md
 still wants changed.
 
@@ -37,7 +39,10 @@ SECTION = (4, 7)            # length of a body section, as in STYLE.md
 NARROWEST = 6               # below this, two shells become one
 LONGEST, SHORTEST_LEG = 13, 3
 SLACK = 0.05                # so that rounding doesn't break a limit
-REACH = 25                  # degrees that the neck and the legs may be turned to reach the floor
+REACH, NECK_REACH = 25, 10  # degrees that the legs and the neck may be turned to reach the floor
+NECK_OUT, NECK_LEAST = 0.3, 1   # how far the head stands out: this share of the body's depth and the gap; never less
+NECK_WIDTH = 1.1, 0.8, 0.7  # of the head's width; narrower than the shoulder by this; but at least this share of it
+NECK_DEPTH = 0.85, 1.1, 0.7     # the same with the head's height and the shoulder's depth
 TOUCHES = 0.2               # near enough to the floor to stop turning
 DEEPEST = -0.45             # the lowest that anything may sink into the floor
 OUT = 0.3                   # the bleeding wound lies this far in front of the throat
@@ -114,6 +119,18 @@ def sections(layout):
 
 def is_fat_cap(element, joint):
     return element["joint"] == joint and "meat" in element and "hide" not in element
+
+
+def out_of_shoulder(layout):
+    """How far the head's joint lies beyond the front of the shoulder."""
+    joints = layout["joints"]
+    return shells(layout, "shoulder")[1]["box"][1] - joints["neck"]["at"][1] - joints["head"]["at"][1]
+
+
+def neck_boxes(layout):
+    """The two boxes of the neck, the one at the shoulder first."""
+    found = [e for e in layout["elements"] if e["joint"] == "neck" and "hide" in e and "meat" in e]
+    return sorted(found, key=lambda e: -e["box"][4])
 
 
 def ratios(sizes, unwrap):
@@ -217,6 +234,38 @@ def restore_steps(new, base):
                 e["box"][2], e["box"][5] = back - thick, back
 
 
+def neck_factors(new, base, head):
+    """How much wider and deeper the neck gets: from the size of the head's back and the new shoulder."""
+    wide_shell, deep_shell = shells(new, "shoulder")
+    neck = neck_boxes(base)[0]["box"]
+    sides = []
+    for face, shoulder, (of_head, step, of_shoulder), old in (
+            (head[0], wide(wide_shell["box"]), NECK_WIDTH, wide(neck)),
+            (head[1], deep(deep_shell["box"]), NECK_DEPTH, deep(neck))):
+        sides.append(max(min(of_head * face, shoulder - step), of_shoulder * shoulder) / old)
+    return [sides[0], 1, sides[1]]
+
+
+def set_neck(new, base, factors, out):
+    """Redoes the neck: as long as in the base, as thick as `factors` say, and moved until the head is `out`."""
+    kept = [e for e in new["elements"] if e["joint"] != "neck"]
+    first = next(n for n, e in enumerate(new["elements"]) if e["joint"] == "neck")
+    neck = []
+    for element in (e for e in base["elements"] if e["joint"] == "neck"):
+        element = scale_element(element, factors)
+        repaint(element, base["unwraps"], new["unwraps"])
+        neck.append(element)
+    new["elements"] = kept[:first] + neck + kept[first:]
+    end = neck_boxes(new)[1]
+    x0, _, z0, x1, _, z1 = end["box"]
+    inset = end.get("inset", 0) + SLACK
+    for e in neck:
+        if e.get("tile") == "cut_neck":                         # no wider than the skinned neck
+            e["box"][0], e["box"][2], e["box"][3], e["box"][5] = x0 + inset, z0 + inset, x1 - inset, z1 - inset
+    new["joints"]["head"]["at"] = [a * f for a, f in zip(base["joints"]["head"]["at"], factors)]
+    new["joints"]["neck"]["at"][1] += out_of_shoulder(new) - out
+
+
 def check_base(base, legs, sizes):
     """Stops if the base can't be scaled to this size."""
     for layout in (base, legs):
@@ -236,7 +285,7 @@ def check_base(base, legs, sizes):
                              f"{SECTION[0]} and {NARROWEST} are the least. See 'Small bodies' and 'Birds' in STYLE.md")
 
 
-def scale(base, legs, unwraps, sizes, tail=None):
+def scale(base, legs, unwraps, sizes, head_gap, tail=None):
     """The base on a body of another size, with the legs of `legs`, and notes on what else changed."""
     check_base(base, legs, sizes)
     notes = []
@@ -278,6 +327,11 @@ def scale(base, legs, unwraps, sizes, tail=None):
         new["elements"].append(element)
     if body != [1, 1, 1]:
         restore_steps(new, base)
+    if body != [1, 1, 1] or head != [1, 1, 1]:
+        out = max(NECK_LEAST, NECK_OUT * sizes["body"][2] + head_gap)
+        set_neck(new, base, neck_factors(new, base, sizes["head"]), out)
+        neck = neck_boxes(new)[0]["box"]
+        notes.append(f"neck: {out:.1f} from shoulder to head, {wide(neck):.1f} by {deep(neck):.1f} thick")
 
     leg_elements = [e for e in legs["elements"] if e["joint"] in leg_joints]
     for name, joint in legs["joints"].items():
@@ -328,10 +382,10 @@ def settle(new, base, legs, gore):
     # y points down here and up in the block, so taking away from it lifts.
     root[1] -= heights(base, gore, "lying", sections(base))[0] - heights(new, gore, "lying", sections(new))[0]
 
-    def turn(joint, axis, moved, wanted):
+    def turn(joint, axis, moved, wanted, reach=REACH):
         start = list(lying["turns"].get(joint, [0, 0, 0]))
         best = None
-        for step in sorted(range(-REACH, REACH + 1), key=abs):
+        for step in sorted(range(-reach, reach + 1), key=abs):
             turned = list(start)
             turned[axis] += step
             lying["turns"][joint] = turned
@@ -346,7 +400,7 @@ def settle(new, base, legs, gore):
         if round(miss, 1) > TOUCHES:
             notes.append(f"{joint}: {miss:.1f} from the height it should have, lying")
 
-    turn("neck", 2, head_of(new), heights(base, gore, "lying", head_of(base))[0])
+    turn("neck", 2, head_of(new), heights(base, gore, "lying", head_of(base))[0], NECK_REACH)
     for leg in [name for name in new["joints"] if name.endswith("leg")]:
         moved = group(new, lambda name: name == leg)
         turn(leg, 1, moved, heights(legs, gore, "lying", moved)[0])
@@ -419,7 +473,7 @@ def scale_command(args):
     base |= {"texture": args.texture, "texture_size": args.texture_size, "palette": args.palette}
     gore = json.loads((preview.ASSETS / "textures/entity/gore.json").read_text())
     preview.in_palette(gore, base)                              # stops if there is no such palette
-    new, notes = scale(base, legs, unwraps, sizes, args.tail)
+    new, notes = scale(base, legs, unwraps, sizes, args.head_gap, args.tail)
     notes += settle(new, base, legs, gore)
     args.out.write_text(as_text(new))
     notes += [f"wrote {args.out}", "still to do by hand:", "the head, the throat and its blood: redraw them"]
@@ -586,6 +640,7 @@ def main():
     command.add_argument("--palette", required=True)
     command.add_argument("--unwrap", type=named(5), action="append", required=True)
     command.add_argument("--size", type=named(3, ["head", "body", "leg"]), action="append", default=[])
+    command.add_argument("--head-gap", type=float, required=True)
     command.add_argument("--from", dest="base", default="cow.json")
     command.add_argument("--legs-from")
     command.add_argument("--tail", type=float)

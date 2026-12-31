@@ -1,6 +1,6 @@
 # Style guide for carcass models
 
-How to draw a species so that it looks like the others. The model is the approved cow, [`cow.json`](src/main/resources/assets/carcasses/carcasses/cow.json); every number here is measured from it. The file format is in the [README](README.md#drawing-carcasses).
+How to draw a species so that it looks like the others. The model is the approved cow, [`cow.json`](src/main/resources/assets/carcasses/carcasses/cow.json); every number here is measured from it, unless it says otherwise. The file format is in the [README](README.md#drawing-carcasses).
 
 Units are pixels, 16 to a block. In the animal's own space x points to its left, y from neck to tail and z from belly to back. `lying` and `hanging` are the two poses. "Side" means the length of a box along one axis.
 
@@ -49,7 +49,7 @@ Then small pieces break the outline, only with the hide on: a ridge along the sp
 
 A leg is **four boxes on two joints**: thigh 4.6 to 5.2 wide, then 3.8 to 4, a thin shank of 3.2, and a hoof of 3.8. It is thick, thinner, thinnest, then wider again. The knee is 6.5 below the hip.
 
-The neck is two boxes, 7.8 and 6.4 wide, and always there, even if the living mob has none: it holds the throat wound and the cut face.
+The neck is two boxes as well, one behind the other. It has [rules of its own](#the-neck).
 
 ![One box a section looks like a toy](docs/style/bad_crude.png)
 
@@ -58,10 +58,32 @@ The neck is two boxes, 7.8 and 6.4 wide, and always there, even if the living mo
 Take the sizes from the living mob: the body, head and legs of its vanilla model, which are also the `unwraps`. Then:
 
 - Body width and depth: the mob's own, up to 0.5 more at the widest section and up to 0.6 less at the shoulder.
-- Body length: the three sections together are about as long as the mob's body (the cow: 18 and 18), and the neck sticks out about 3 beyond the shoulder.
+- Body length: the three sections together are about as long as the mob's body (the cow: 18 and 18). The [neck](#the-neck) comes on top.
 - Legs: the mob's length (12), with the thigh up to 1.2 wider than the texture's leg.
 - Head: the mob's own size, cut in two at three quarters of its height, to make a jaw.
 - A tail if a real animal has one, even if the living mob lacks it. It hangs loose on two joints and is 1.2 to 1.6 thick.
+
+### The neck
+
+Short and thick, or the animal looks like a goose. It is always there, even if the living mob shows none, because it holds the throat wound and the cut face. But it shows only as much as those need. Measure it on the shoulder, the back of the head and the living mob:
+
+- **Gap:** how far the head of the living mob stands off its body, below 0 if it is set into it. From vanilla's model: cow 0, polar bear -1, pig and sheep -2.
+- **Out:** how far the head's joint lies in front of the shoulder's deep box.
+
+| What | Rule | Cow | Pig |
+| --- | --- | --- | --- |
+| Out | 0.3 of the body's depth, plus the gap; at least 1 | 2.9 | 1 |
+| Box at the shoulder, width | 1.1 of the head's, but 0.8 less than the shoulder and at least 0.7 of it | 7.8 (head 8, shoulder 11.4) | 8.8 (8, 9.6) |
+| The same, depth | 0.85 of the head's height, but 1.1 less than the shoulder and at least 0.7 of it | 7.4 (8, 9.7) | 6.6 (8, 7.7) |
+| Box at the head | 0.3 to 0.7 less on each side, and at least 0.8 of the head's width and 0.7 of its height | 6.4 x 6.2 | 7.7 x 6 |
+| Head, from square to the neck (90 less its x) | up to 16 degrees; hanging, up to 35 if the neck is 2 or longer | 12 and 34 | 14 and 16 |
+
+- The cow is within 1 of these and stays as it is.
+- The turn of the head matters as much as the length: every degree opens a gap on one side of the neck and pushes the head's other corner into the shoulder. Keep the corner out: half the head's height, times the sine of what neck and head together are from square to the shoulder, is less than "out" (the pig, hanging: -8 and -74, so 8 from square, and 4 x sin 8 = 0.6).
+- A short neck can't reach the floor by its own turn. Turn it and the head by 10 at most about z, against each other, so that the head's back stays along the neck.
+- The box at the shoulder reaches 2 or more into the shoulder, so that no turn opens a hole there.
+
+![A long, thin neck](docs/style/bad_neck.png)
 
 ### Painting it with the hide
 
@@ -84,8 +106,8 @@ It lies on its right side, with its back away from the viewer and its legs towar
 | --- | --- | --- |
 | root | 8, 5, -90 | Rolls the body 8 towards its belly and twists it 5, so it doesn't lie square on the grid |
 | shoulder, rump | 10 and -13 (x) | The spine curves: about 23 from end to end |
-| neck | -20, 0, -15 | Droops to the floor |
-| head | -78, 0, 16 | Rests on its side, face forward |
+| neck | -20, 0, -15 (the pig's short one: -20, 0, -8) | Droops to the floor, and bends back so that the throat opens |
+| head | -78, 0, 16 (the pig: -76, 0, 8) | Rests on its side, face forward |
 | jaw | 16 (x) | Hangs open |
 | tongue | 10, 38, 0 | Falls out sideways, towards the floor |
 | legs on the floor | -76 and -92 (x), -4 (y) | Straight out from the belly, flat |
@@ -106,7 +128,7 @@ Head down from the hind legs, belly to the viewer.
 | --- | --- | --- |
 | root | 0, 0, 180 | Upside down |
 | shoulder, rump | 4 and -3 (x) | Its weight pulls the spine almost straight |
-| neck, head | 6, 0, 5 and -56, 6, 7 | The head hangs, tilted and slightly turned |
+| neck, head | 6, 0, 5 and -56, 6, 7 (the pig: -8, 0, 4 and -74, 5, 6) | The head hangs, tilted and slightly turned. On a short neck the snout points down, or the jaw covers the throat |
 | jaw | 20 (x) | Open wider than when lying |
 | hind legs | -12 and 12 (z) | Lean together, so the hooves meet at the hook |
 | hocks | -9, 0, 5 and -4, 0, -5 | Turn back, so the hooves are upright |
@@ -136,7 +158,8 @@ Lids, eyes and nose stand out from the head by 0.1 to 0.6, each by another amoun
 
 - **A fresh animal has no wound.** How it died doesn't show.
 - **Drained:** one deep cut across the throat, on the belly side of the neck. A dark slot (`hollow`) 1.6 high, almost as wide as the neck and 3 deep, and four or five ragged lips around it: `flesh` and `blood`, 0.4 to 1 high, uneven, standing out 0.1 to 0.3.
-- **Dried blood runs from the cut towards the head**, as it dries while hanging: `dried_blood` between the cut and the head and on the jaw, on two or three faces only. Leave at least 1.3 of neck there. The runs start at the top of the tile, which on a box is the side towards the head, so draw the neck's blood as a `path` from the head to the cut and `omit` its `top`, `front` and `back`.
+- **Dried blood runs from the cut towards the head**, as it dries while hanging: `dried_blood` between the cut and the head and on the jaw, on two or three faces only. Leave at least 1.3 of neck there if the neck is 2 or longer. The runs start at the top of the tile, which on a box is the side towards the head, so draw the neck's blood as a `path` from the head to the cut and `omit` its `top`, `front` and `back`.
+- **On a shorter neck** the cut lies right behind the jaw and takes all of the throat that shows: the slot starts within 0.5 of the head's joint, runs over the front and halfway round the sides of the neck's first box, and its lips lie on both edges. The neck then has blood only on the strip beside the head, which shows when the head is turned or gone. The jaw carries the rest.
 - Nowhere else: no blood on the hide, the legs or the floor.
 
 ## Gore
@@ -173,7 +196,7 @@ All gore comes from [`gore.png`](src/main/resources/assets/carcasses/textures/en
 | Fresh | A dead animal, whole | Slack pose, dead face |
 | Drained | The same, throat slit | Wound, dried blood |
 | Head off | A severed neck, not a lid | `cut_neck`, a stub of bone 0.8 out, two or three lumps of flesh 0.3 to 0.6 out |
-| Skinned | Meat of the same animal, slimmer | `inset` 0.3 to 0.4 on body and legs, 0.2 at the end of the neck. Back pale with fat, flanks dark, white tendon above the hooves. Udder, tail and the small outline pieces are gone; a stump of tail stays |
+| Skinned | Meat of the same animal, slimmer | `inset` 0.3 to 0.4 on body and legs, 0.2 to 0.3 at the end of the neck. Back pale with fat, flanks dark, white tendon above the hooves. Udder, tail and the small outline pieces are gone; a stump of tail stays |
 | Cut 1 | The front is a rib cage, open at the neck, with a hollow body behind it | Ribs, spine, breastbone, scraps, `cut_torso`, `cavity` |
 | Cut 2 | A whole rib cage, tied to the rump | The same for the middle |
 
@@ -228,10 +251,13 @@ A palette changes the meat, its dark seams, the thin fat and, slightly, the thic
    ```
    python3 tools/fit_layout.py scale sheep.json --from pig.json --legs-from cow.json --tail 4 \
        --texture minecraft:textures/entity/sheep/sheep.png --texture-size 64 32 --palette red \
-       --unwrap head=0,0,6,6,8 --unwrap body=28,8,8,16,6 --unwrap leg=0,16,4,12,4
+       --unwrap head=0,0,6,6,8 --unwrap body=28,8,8,16,6 --unwrap leg=0,16,4,12,4 \
+       --head-gap -2
    ```
 
-   Give `--size` too if the game draws the mob larger or smaller than its texture. The script scales joints, boxes and slices, and keeps the cow's thickness of ribs, bones, loose flesh, ridges, rope and wound lips, and the steps between boxes. The names of parts and joints stay. It prints what it left out and which sizes are outside this guide.
+   `--head-gap` is the gap in [the neck](#the-neck).
+
+   Give `--size` too if the game draws the mob larger or smaller than its texture. The script scales joints, boxes and slices, sets the neck by its rules, and keeps the cow's thickness of ribs, bones, loose flesh, ridges, rope and wound lips, and the steps between boxes. The names of parts and joints stay. It prints what it left out and which sizes are outside this guide.
 4. **Split what got too large, and merge what got too small**, in the order [below](#small-bodies). Merging applies piece by piece: a pig needs it only for its legs.
 5. **Redraw the head by hand.** It never scales.
 6. **Fix the poses.** The script keeps the turns it started from, moves `root` until the body lies on the floor and the hooves reach 23.6, and turns the neck and the legs until they rest on the floor. What is left: the legs it says it couldn't bring down, the `shifts` of short hind legs, the tail, and the head once it is redrawn. When you change the legs or the body, check all of it again.
@@ -278,6 +304,7 @@ Measured:
 - [ ] Hanging, the highest point is between 23 and 24.
 - [ ] No body box is longer than 13, no section shorter than 4 and no leg piece shorter than 3, unless it is all of it.
 - [ ] Each section has two shells with a step of 1 to 1.7, or its body is narrower than 6.
+- [ ] The neck is within 0.5 of every rule [above](#the-neck): how far out the head is, both boxes, and the turn of the head.
 - [ ] Any two legs differ by at least 15 degrees in total, and every leg is bent.
 - [ ] Every tile is from `gore.json`, and the palette is the one in the table.
 - [ ] `fit_layout.py wounds --check` finds nothing.
@@ -287,6 +314,7 @@ Looked at:
 - [ ] Fresh, it reads as dead, not asleep and not standing, in both poses and from every side.
 - [ ] You can tell which animal it is with the hide on, and still by its shape without it.
 - [ ] Beside the cow, boxes, texels and ribs look equally large.
+- [ ] Beside the living animal, the head sits as close to the shoulders, give or take the wound. From behind and from the side, in both poses, the neck is no waist.
 - [ ] No dark bands at the joints, no gaps you can see through, no pieces in the air.
 - [ ] Eyes shut or dull, with every texture you tried.
 - [ ] No wound when fresh. One cut at the throat when drained.
@@ -326,7 +354,7 @@ Never drop: a bend in every leg and in the neck, the dead face, one cut face wit
 
 - Two legs: vanilla's are flat, so give them 1 of thickness. The foot is a box of its own. Hanging, both are tied, with the head down.
 - Wings are limbs of two boxes, 1 thick, on a shoulder and one more joint. Lying, one is under the body and the other falls open. Hanging, both hang half open, one more than the other.
-- The neck is long and limp: two joints. The beak is slightly open; comb and wattle are boxes if the texture has them.
+- The neck is limp, on two joints, but no longer than it shows on the living bird: a chicken's is hidden in its feathers. Only plucked may it look long and thin. The beak is slightly open; comb and wattle are boxes if the texture has them.
 - `skin` means plucked and skinned. Use `skinned_body`. The breast is the thick part, so the keel of the breastbone shows in the cut stages.
 
 ### Fish
@@ -338,7 +366,7 @@ Never drop: a bend in every leg and in the neck, the dead face, one cut face wit
 
 ### Humanoids
 
-- The arms are the forelegs and the legs the hind legs, so the parts and joints keep their meaning, but call them arms and legs. Two boxes a limb on each side of the joint, as for the cow. A neck of 2 to 3 joins head and body.
+- The arms are the forelegs and the legs the hind legs, so the parts and joints keep their meaning, but call them arms and legs. Two boxes a limb on each side of the joint, as for the cow. A neck of about 1 joins head and body. It may be thinner than the [rules](#the-neck) say, about half as wide as the head.
 - Lying on the back or the side, never flat with the limbs along the body: one knee up, one arm away from the body, the head to one side.
 - Hanging by the ankles, as the cow. It is taller than the cow: the arms hang past the head and must stay above -16, or the species needs more room.
 - The body is only 4 deep, too little for two crossed shells of the usual step. Use a wide shell and one that is 0.5 to 1 deeper at the chest.
