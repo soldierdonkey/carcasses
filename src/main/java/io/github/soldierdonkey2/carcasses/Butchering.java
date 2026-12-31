@@ -92,6 +92,9 @@ final class Butchering {
         // Not Block.popResource, which obeys the rule about block drops.
         Vec3 out = hit.getLocation().add(Vec3.atLowerCornerOf(hit.getDirection().getNormal()).scale(0.2));
         for (ItemStack stack : loot) {
+            if (stack.isEmpty()) { // a table that gives 0 to 1 of something
+                continue;
+            }
             ItemEntity item = new ItemEntity(level, out.x, out.y - 0.125, out.z, stack);
             item.setDefaultPickUpDelay();
             level.addFreshEntity(item);
