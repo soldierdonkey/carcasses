@@ -132,7 +132,7 @@ python3 tools/gen_gore_textures.py                   # writes gore.png, gore.jso
 python3 tools/preview_layout.py cow.png sheet.png    # draws every stage; needs numpy and Pillow
 ```
 
-`cow.png` is the mob's texture, from the game or a resource pack. `preview_layout.py --help` lists the options. It does the same maths as `CarcassLayout.java`, so change both together.
+`cow.png` is the mob's texture, from the game or a resource pack. `preview_layout.py --help` lists the options; `--check` looks for faces that flicker, pieces that are too thin and poses that don't fit. It does the same maths as `CarcassLayout.java`, so change both together.
 
 ### Publishing to CurseForge
 

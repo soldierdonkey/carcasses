@@ -2,11 +2,12 @@
 """Draws a carcass layout without the game: every stage from several angles, on one sheet.
 
     python3 tools/preview_layout.py <hide.png> <sheet.png> [--layout cow.json] [--stages 0,3,head+middle]
-        [--size 320] [--views lying:180:-30,hanging:180:-5] [--floor]
+        [--size 320] [--views lying:180:-30,hanging:180:-5] [--floor] [--check]
 
 hide.png is the mob's texture, from the vanilla jar or a resource pack. A stage is a number from 0 (fresh) to 5
 (cut 2), or the removed parts joined with "+". A view is pose:yaw:pitch, where yaw 180 looks at the side the carcass
-faces. --floor lists the lying elements that sink into the floor.
+faces. --floor lists the lying elements that sink into the floor. --check looks for what STYLE.md forbids and can be
+measured, at every stage and in every pose, and exits with 1 if it finds any.
 
 The maths matches CarcassMesh.java, and the light is close to the game's, but the game decides how it looks.
 Needs numpy and Pillow.
@@ -189,6 +190,63 @@ def quads(layout, gore, pose, removed, drained):
                                number)
 
 
+def overlap(a, b, normal):
+    """The area that two convex quads in one plane share."""
+    across = np.cross(normal, [1, 0, 0] if abs(normal[0]) < 0.7 else [0, 1, 0])
+    flat = np.stack([across, np.cross(normal, across)], 1)
+    a, b = a @ flat, b @ flat
+    turn = lambda p: np.sum(p[:, 0] * np.roll(p[:, 1], -1) - p[:, 1] * np.roll(p[:, 0], -1)) / 2
+    if turn(b) < 0:
+        b = b[::-1]
+    for start, end in zip(b, np.roll(b, -1, 0)):
+        side = [(end[0] - start[0]) * (p[1] - start[1]) - (end[1] - start[1]) * (p[0] - start[0]) for p in a]
+        kept = []
+        for i in range(len(a)):
+            p, q, s, t = a[i - 1], a[i], side[i - 1], side[i]
+            if (s >= 0) != (t >= 0):
+                kept.append(p + (q - p) * s / (s - t))
+            if t >= 0:
+                kept.append(q)
+        if len(kept) < 3:
+            return 0
+        a = np.array(kept)
+    return abs(turn(a))
+
+
+def problems(layout, gore):
+    """What STYLE.md forbids, as far as it can be measured."""
+    found = []
+    for number, element in enumerate(layout["elements"]):
+        box = element.get("box")
+        size = sorted(np.array(box[3:]) - box[:3]) if box else element["size"]
+        if min(size) <= 0:
+            found.append(f"element {number}: a side of its box is 0 or less")
+        elif "hide" in element and min(size) < 0.79:
+            found.append(f"element {number}: hide only {min(size):.2f} thick, 0.8 is the least")
+        elif element.get("tile") in ("bone", "rib") and min(size) < 0.59:
+            found.append(f"element {number}: bone only {min(size):.2f} thick, 0.6 is the least")
+    for pose in layout["poses"]:
+        for stage, removed, drained in STAGES:
+            faces = list(quads(layout, gore, pose, set(removed), drained))
+            at = np.array([f[0] for f in faces])
+            low, high = at[..., 1].min(), at[..., 1].max()
+            if pose == "lying" and not -0.5 <= low <= 0.5:
+                found.append(f"{stage} lying: its lowest point is at {low:.1f}, not between -0.5 and 0.5")
+            if pose == "hanging" and (low < -16 or high > 24):
+                found.append(f"{stage} hanging: from {low:.1f} to {high:.1f}, more than -16 to 24")
+            normal = np.array([f[1] / np.linalg.norm(f[1]) for f in faces])
+            along = np.einsum("ij,ij->i", normal, at[:, 0])
+            for i in range(len(faces)):
+                near = np.abs(normal[i + 1:] @ normal[i]) > 0.9999
+                near &= np.abs(at[i + 1:] @ normal[i] - along[i]).max(1) < 0.01
+                for j in np.nonzero(near)[0] + i + 1:
+                    area = overlap(at[i], at[j], normal[i])
+                    if area > 0.05:
+                        found.append(f"{stage} {pose}: elements {faces[i][4]} and {faces[j][4]} have faces in one plane, "
+                                     f"overlapping by {area:.1f} square pixels")
+    return list(dict.fromkeys(found))
+
+
 LIGHTS = [np.array(v) / np.linalg.norm(v) for v in ([0.2, 1, -0.7], [-0.2, 1, 0.7])]
 
 
@@ -247,6 +305,7 @@ def main():
     parser.add_argument("--size", type=int, default=320)
     parser.add_argument("--views", default="lying:180:-30,lying:120:-28,lying:325:-28,hanging:180:-5,hanging:325:-8")
     parser.add_argument("--floor", action="store_true")
+    parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
 
     layout = json.loads(Path(args.layout).read_text())
@@ -281,6 +340,10 @@ def main():
                             print(f"  element {number} on {element['joint']}: lowest {y:.2f}")
     sheet.save(args.sheet)
     print("wrote", args.sheet)
+    if args.check:
+        found = problems(layout, gore)
+        print("\n".join(found) or "check: nothing found")
+        raise SystemExit(1 if found else 0)
 
 
 if __name__ == "__main__":
