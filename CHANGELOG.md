@@ -12,7 +12,7 @@ Minecraft 1.20.1, Forge 47+.
 - Hanging carcasses bleed out, a cow in 45 seconds, a pig and a sheep in 35, and drained ones are cut up for loot in five cuts.
 - Species files: the rules of an animal are data, with its loot, tools, sounds and blood.
 - Species files can set how many free blocks a carcass needs to hang, one to three.
-- Species files can give a carcass a hitbox of up to three blocks in each direction. All of it can be clicked, bumped into and broken as one.
+- Species files can give a carcass a hitbox of up to three blocks in each direction. All of it can be clicked, bumped into and broken as one, and moved with Carry On.
 - Species files can allow a cut before the animal has bled out, and give a cut its own sounds and blood, or none.
 - Species files can name an animal's looks, such as its coat. The carcass keeps them, and its textures, tints and loot can depend on them.
 - The language file can name a part that is gone, such as `Shorn`, for the tooltip to show instead of `Partly butchered`.

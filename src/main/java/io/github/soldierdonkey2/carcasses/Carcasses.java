@@ -16,6 +16,7 @@ import net.minecraftforge.event.AddReloadListenerEvent;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.registries.DeferredRegister;
@@ -70,6 +71,9 @@ public class Carcasses {
         MinecraftForge.EVENT_BUS.addListener(CarcassBlockEntity::speciesChanged);
         MinecraftForge.EVENT_BUS.addListener(CarcassExtraBlock::onBreak);
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, AnimalDrops::drops);
+        if (ModList.get().isLoaded("carryon")) {
+            CarryOnSupport.register();
+        }
         LOGGER.info("{} loaded", MOD_ID);
     }
 

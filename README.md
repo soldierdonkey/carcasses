@@ -80,6 +80,7 @@ Up to 16 in each direction, the carcass is a single block. A larger one also fil
 - **Placed without asking,** by a command or another mod: it gets its extra blocks on the next tick. If something is in the way of one, it breaks and drops itself.
 - **When a file changes** and the carcass stands there already, it gets the blocks it now needs where there is room, and stays in any case.
 - **If something else takes an extra block away,** such as an explosion or `/fill`, the carcass breaks and drops itself. Overwriting the carcass's own block by command removes all of it, without an item, as with any block.
+- **Carry On** can pick it up by any of its blocks, and doesn't put it down where there is no room. It measures its distance to the carcass's own block.
 
 Keep a box within 16 where the animal hardly reaches further: each extra block takes space from the player.
 

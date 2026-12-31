@@ -53,6 +53,9 @@ dependencies {
     // `content { includeGroup }` repository above. Optional mods: compileOnly, and touch them only behind
     // ModList.isLoaded. Jars in the instance's mods/ folder can be used with
     // compileOnly fileTree(dir: '../../mods', include: 'SomeMod-*.jar') when no maven has them.
+
+    // Optional: see CarryOnSupport.java. The version is Modrinth's ID, as Fabric's file has the same number.
+    compileOnly fg.deobf("maven.modrinth:carry-on:${carry_on_version}")
 }
 
 tasks.named('processResources', ProcessResources).configure {
