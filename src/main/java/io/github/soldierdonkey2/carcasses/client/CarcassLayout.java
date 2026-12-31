@@ -38,6 +38,8 @@ final class CarcassLayout {
     private final ResourceLocation texture;
     private final float[] textureSize;
     private final float[] goreSize;
+    /** How far down in gore.png the tiles of this animal's meat palette start. */
+    private final int paletteV;
     private final Set<String> parts = new HashSet<>();
 
     private CarcassLayout(JsonObject json, JsonObject gore) {
@@ -46,6 +48,11 @@ final class CarcassLayout {
         texture = new ResourceLocation(GsonHelper.getAsString(json, "texture"));
         textureSize = floats(json, "texture_size", 2);
         goreSize = floats(gore, "size", 2);
+        JsonObject palettes = GsonHelper.getAsJsonObject(gore, "palettes");
+        require(json.has("palette"), "'palette' is missing; it can be %s", palettes.keySet());
+        String palette = GsonHelper.getAsString(json, "palette");
+        require(palettes.has(palette), "unknown palette '%s'; it can be %s", palette, palettes.keySet());
+        paletteV = GsonHelper.getAsInt(palettes, palette);
         for (JsonElement part : GsonHelper.getAsJsonArray(json, "parts")) {
             parts.add(part.getAsString());
         }
@@ -197,7 +204,7 @@ final class CarcassLayout {
                     : new float[] {0, 0, 0, unwrap[2], unwrap[3], unwrap[4]};
             if (skinned) {
                 // The same place on the skinned body, which may be painted for an animal of another size.
-                float[] meat = named(gore, "unwraps", GsonHelper.getAsString(element, "meat"), 5);
+                float[] meat = gore("unwraps", GsonHelper.getAsString(element, "meat"), 5);
                 for (int i = 0; i < 6; i++) {
                     slice[i] *= meat[2 + i % 3] / unwrap[2 + i % 3];
                 }
@@ -212,12 +219,12 @@ final class CarcassLayout {
             Map<Face, float[]> ends = skinned ? Map.of() : ends(element);
             uv = face -> ends.containsKey(face) ? ends.get(face) : face.unwrapUv(from, slice);
         } else if (element.has("meat")) {
-            float[] meat = named(gore, "unwraps", GsonHelper.getAsString(element, "meat"), 5);
+            float[] meat = gore("unwraps", GsonHelper.getAsString(element, "meat"), 5);
             float[] slice = element.has("slice") ? floats(element, "slice", 6)
                     : new float[] {0, 0, 0, meat[2], meat[3], meat[4]};
             uv = face -> face.unwrapUv(meat, slice);
         } else {
-            float[] tile = named(gore, "tiles", GsonHelper.getAsString(element, "tile"), 4);
+            float[] tile = gore("tiles", GsonHelper.getAsString(element, "tile"), 4);
             boolean stretch = GsonHelper.getAsBoolean(element, "stretch", false);
             uv = face -> face.tileUv(tile, box, stretch);
         }
@@ -241,7 +248,7 @@ final class CarcassLayout {
             }
         }
         float[] size = floats(element, "size", 2);
-        float[] tile = named(gore, "tiles", GsonHelper.getAsString(element, "tile"), 4);
+        float[] tile = gore("tiles", GsonHelper.getAsString(element, "tile"), 4);
         boolean stretch = GsonHelper.getAsBoolean(element, "stretch", false);
         float x = size[0] / 2;
         float y = size[1] / 2;
@@ -326,6 +333,13 @@ final class CarcassLayout {
     }
 
     // ---- reading ----
+
+    /** The place of a tile or unwrap in gore.png, in this animal's palette. */
+    private float[] gore(String group, String name, int length) {
+        float[] place = named(gore, group, name, length);
+        place[1] += paletteV;
+        return place;
+    }
 
     private static float[] named(JsonObject from, String group, String name, int length) {
         JsonObject all = GsonHelper.getAsJsonObject(from, group);

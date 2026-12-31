@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Writes the gore texture that every carcass shares: a 128x64 atlas, one texel per model pixel.
+"""Writes the gore texture that every carcass shares: a 128x64 block of tiles for each meat palette, stacked, one texel
+per model pixel.
 
-The places of the tiles are written next to it, in gore.json, which the mod reads, and a small meat texture for break
-particles in textures/block/carcass.png. Run from anywhere:
+The places of the tiles in the first block, and how far down each palette's block starts, are written next to it, in
+gore.json, which the mod reads. A small meat texture for break particles goes in textures/block/carcass.png. Run from anywhere:
 
     python3 tools/gen_gore_textures.py [folder to write to, instead of the mod's textures]
 
@@ -17,14 +18,29 @@ import zlib
 from pathlib import Path
 
 TEXTURES = Path(__file__).resolve().parent.parent / "src/main/resources/assets/carcasses/textures"
-WIDTH, HEIGHT = 128, 64
+WIDTH, HEIGHT = 128, 64     # one palette's block
 
-# Dark to light. Meat sits between a wet corpse's red and a dry maroon.
-MEAT = [(70, 13, 15), (88, 18, 18), (107, 25, 23), (125, 33, 29), (141, 45, 38)]
-SEAM = [(48, 8, 12), (58, 10, 13)]
+# What differs between palettes. The lists go from dark to light and keep their length, so that every palette has the same
+# shapes. THIN_FAT is fat or membrane with meat showing through. Add new palettes at the end.
+PALETTES = {
+    # Between a wet corpse's red and a dry maroon.
+    "red": {
+        "MEAT": [(70, 13, 15), (88, 18, 18), (107, 25, 23), (125, 33, 29), (141, 45, 38)],
+        "SEAM": [(48, 8, 12), (58, 10, 13)],
+        "THIN_FAT": [(146, 78, 66), (164, 100, 84), (180, 122, 102)],
+        "FAT": [(192, 160, 132), (208, 181, 151), (222, 200, 172), (231, 214, 190)],
+    },
+    # Pork: paler and duller, with whiter fat.
+    "pink": {
+        "MEAT": [(112, 46, 46), (132, 58, 56), (151, 73, 69), (168, 89, 83), (183, 106, 98)],
+        "SEAM": [(82, 29, 32), (95, 36, 38)],
+        "THIN_FAT": [(178, 122, 110), (192, 143, 128), (204, 162, 146)],
+        "FAT": [(206, 178, 158), (219, 197, 177), (230, 213, 195), (237, 225, 209)],
+    },
+}
+
+# Shared by all palettes, dark to light.
 DEEP = [(24, 5, 8), (35, 7, 10), (48, 10, 13)]
-THIN_FAT = [(146, 78, 66), (164, 100, 84), (180, 122, 102)]     # fat or membrane with meat showing through
-FAT = [(192, 160, 132), (208, 181, 151), (222, 200, 172), (231, 214, 190)]
 BONE = [(160, 134, 110), (188, 165, 137), (207, 188, 160), (221, 206, 182)]
 RAW_BONE = [(142, 72, 60), (172, 108, 90)]
 TENDON = [(176, 134, 120), (196, 160, 144), (210, 182, 166)]
@@ -376,12 +392,20 @@ def listed(places):
     return ",\n".join(f'    "{name}": {json.dumps(place)}' for name, place in places.items())
 
 
+def paint(palette):
+    """All tiles in the colours of a palette."""
+    globals().update(PALETTES[palette])
+    return [make() for make in TILES]
+
+
 def main():
     textures = Path(sys.argv[1]) if len(sys.argv) > 1 else TEXTURES
-    atlas = [[(0, 0, 0, 0)] * WIDTH for _ in range(HEIGHT)]
+    palettes = {name: HEIGHT * i for i, name in enumerate(PALETTES)}
+    size = [WIDTH, HEIGHT * len(PALETTES)]
+    painted = {name: paint(name) for name in PALETTES}
+    atlas = [[(0, 0, 0, 0)] * WIDTH for _ in range(size[1])]
     taken, tiles, unwraps = {}, {}, {}
-    for make in TILES:
-        tile = make()
+    for number, tile in enumerate(painted["red"]):
         if tile.box:
             unwraps[tile.name] = [tile.x, tile.y, *tile.box]
         else:
@@ -391,12 +415,15 @@ def main():
             if at in taken:
                 raise SystemExit(f"{tile.name} overlaps {taken[at]}")
             taken[at] = tile.name
-            if tile.pixels[y][x]:
-                atlas[at[1]][at[0]] = (*tile.pixels[y][x], 255)
+            for name, down in palettes.items():
+                colour = painted[name][number].pixels[y][x]
+                if colour:
+                    atlas[down + at[1]][at[0]] = (*colour, 255)
     write(textures / "entity/gore.png", png(atlas))
-    write(textures / "entity/gore.json", (f'{{\n  "size": [{WIDTH}, {HEIGHT}],\n  "unwraps": {{\n{listed(unwraps)}\n  }},\n'
+    write(textures / "entity/gore.json", (f'{{\n  "size": {size},\n  "palettes": {json.dumps(palettes)},\n  "unwraps": {{\n{listed(unwraps)}\n  }},\n'
                                           f'  "tiles": {{\n{listed(tiles)}\n  }}\n}}\n').encode())
-    write(textures / "block/carcass.png", png([[(*colour, 255) for colour in row] for row in flesh().pixels]))
+    particle = painted["red"][TILES.index(flesh)]
+    write(textures / "block/carcass.png", png([[(*colour, 255) for colour in row] for row in particle.pixels]))
 
 
 if __name__ == "__main__":

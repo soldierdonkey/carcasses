@@ -30,6 +30,16 @@ STAGES = [("fresh", [], False), ("drained", [], True), ("head off", FORE[:1], Tr
 SKY, FLOOR, GROUT = (112, 128, 140), (122, 118, 110, 255), (100, 97, 90, 255)
 
 
+def in_palette(gore, layout):
+    """The gore file with its tiles and unwraps moved to the block of the layout's palette."""
+    palettes = gore["palettes"]
+    if layout.get("palette") not in palettes:
+        raise SystemExit(f"'palette' must be one of {', '.join(palettes)}, not {layout.get('palette')!r}")
+    down = palettes[layout["palette"]]
+    return gore | {group: {name: [u, v + down, *size] for name, (u, v, *size) in gore[group].items()}
+                   for group in ("unwraps", "tiles")}
+
+
 def rotation(turn):
     """Degrees about x, then y, then z."""
     x, y, z = (math.radians(a) for a in turn)
@@ -240,7 +250,7 @@ def main():
     args = parser.parse_args()
 
     layout = json.loads(Path(args.layout).read_text())
-    gore = json.loads(Path(args.gore).with_suffix(".json").read_text())
+    gore = in_palette(json.loads(Path(args.gore).with_suffix(".json").read_text()), layout)
     tile = np.zeros((16, 16, 4), np.uint8)
     tile[...] = FLOOR
     tile[0, :] = tile[:, 0] = GROUT

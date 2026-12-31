@@ -100,6 +100,7 @@ Everything is in pixels, 16 to a block. In the animal's own space, x points to i
 | Key | Meaning |
 | --- | --- |
 | `texture`, `texture_size` | The mob's texture, and the size its coordinates are given in |
+| `palette` | The colour of the meat: `red` or `pink`. Required: without it, or with another name, the file is rejected |
 | `parts` | The parts that can be cut off. `skin` turns the hide into meat |
 | `unwraps` | `[u, v, width, height, depth]` of each box in the mob's texture, laid out as in vanilla |
 | `joints` | A tree: `at` in the space of the `parent` (optional) |
@@ -124,7 +125,7 @@ Turns are degrees about x, then y, then z.
 
 A mistake in a file is logged as an error that names the element, and only that species isn't drawn.
 
-The meat, fat, bone and blood in `textures/entity/gore.png` are shared by all species and generated. Two tools help, and need no game:
+The meat, fat, bone and blood in `textures/entity/gore.png` are generated and shared by all species. The file has one block of tiles for each palette, with the same shapes in other colours, and `gore.json` lists the palettes. Two tools help, and need no game:
 
 ```
 python3 tools/gen_gore_textures.py                   # writes gore.png, gore.json and the particle texture

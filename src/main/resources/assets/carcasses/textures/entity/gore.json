@@ -1,5 +1,6 @@
 {
-  "size": [128, 64],
+  "size": [128, 128],
+  "palettes": {"red": 0, "pink": 64},
   "unwraps": {
     "skinned_body": [0, 0, 12, 18, 10],
     "fat_cap": [64, 36, 12, 18, 10],

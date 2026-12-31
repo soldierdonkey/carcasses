@@ -1,6 +1,7 @@
 {
   "texture": "minecraft:textures/entity/cow/cow.png",
   "texture_size": [64, 32],
+  "palette": "red",
   "parts": ["head", "skin", "right_foreleg", "left_foreleg", "shoulder", "middle", "right_hindleg", "left_hindleg", "rump"],
   "unwraps": {
     "head": [0, 0, 8, 8, 6],
