@@ -509,7 +509,10 @@ def find_wounds(layout, species):
     if "bleeding" in species:
         found.append(("bleeding", {"hanging": (bleeding_wound(layout), "throat")},
                       {"hanging": species["bleeding"].get("wound")}))
-    lists = {"cuts": ("lying", "hanging")} if "cuts" in species else {"lying": ("lying",), "hanging": ("hanging",)}
+    if "cuts" not in species and "hanging" in species:
+        lists = {"lying": ("lying",), "hanging": ("hanging",)}
+    else:                                                       # one list serves both poses, as in Species.java
+        lists = {"cuts" if "cuts" in species else "lying": ("lying", "hanging")}
     for key in sorted(lists.keys() & species.keys(), key=list(species).index):
         for cut in species[key]:
             before = gone_before(species[key], cut)
