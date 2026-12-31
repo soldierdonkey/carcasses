@@ -8,8 +8,6 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -81,8 +79,7 @@ final class Butchering {
         tool.hurtAndBreak(1, player, user -> user.broadcastBreakEvent(InteractionHand.MAIN_HAND));
 
         CarcassPose pose = block.getValue(CarcassBlock.POSE);
-        level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, pos, Block.getId(block));
-        CarcassEffects.cut(level, pos, CarcassBlock.toWorld(pos, block, cut.wounds().get(pose)));
+        CarcassEffects.cut(level, pos, block, CarcassBlock.toWorld(pos, block, cut.wounds().get(pose)), cut.effects());
 
         Set<String> removed = new HashSet<>(carcass.state().removed());
         removed.addAll(cut.parts());

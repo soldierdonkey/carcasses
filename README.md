@@ -56,6 +56,7 @@ An animal with `bleeding` has to bleed out first, except for cuts with `before_b
 | `before_bleeding` | `true`: it can also be made before the animal has bled out, such as shearing a sheep. If its `after` list needs a cut without it, the key does nothing and a warning is logged | `false` |
 | `tool_tags` | Item tags; a tool in any of them works | the file is rejected |
 | `loot_table` | Rolled once for the cut | the file is rejected |
+| `effects` | The [effects file](#effects) with its sounds and blood | `carcasses:default` |
 | `wound` | Where the blood sprays from, for `lying` and `hanging` | the middle of the hitbox |
 
 A wound is `[x, y, z]` in pixels from the bottom centre of the block, for a carcass that faces north, with y up. It has to follow the pose in the layout file; [`fit_layout.py wounds`](#drawing-carcasses) works it out.
@@ -126,15 +127,25 @@ A name that the species doesn't have never holds, without an error. Vanilla's wa
 
 ### Effects
 
-The sounds and blood of all species are in `data/carcasses/carcass_effects/default.json`.
+The sounds and blood of all species are in `data/carcasses/carcass_effects/default.json`. A cut that should sound and look different, such as shearing, names a file of its own in `effects`.
 
 | Key | Meaning |
 | --- | --- |
 | `hang_sounds`, `bleed_sounds`, `cut_sounds` | Lists of `sound`, `volume` and `pitch` (both default to 1) |
 | `cut_spray` | List of bursts from the wound: `particle`, `count`, `spread` in blocks, `speed` |
 | `bleed_drip` | The same keys, sent every `interval_ticks` with a `chance` of 0 to 1 |
+| `cut_break` | Whether each cut also has the sound and the red bits of a carcass being broken. `true` when missing |
 
 A `particle` is written as in the `/particle` command, options included. A sound or particle that doesn't exist, such as one of a mod that isn't installed, is left out with a warning.
+
+`"effects": "example:shear"` in a cut is the file `data/example/carcass_effects/shear.json`. Only `cut_sounds`, `cut_spray` and `cut_break` count there; nothing is taken over from the default file. Without blood:
+
+```json
+{
+  "cut_sounds": [{"sound": "minecraft:entity.sheep.shear"}],
+  "cut_break": false
+}
+```
 
 ### Tags
 

@@ -19,17 +19,21 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.profiling.ProfilerFiller;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.LevelEvent;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 /**
- * The noise and blood of hanging, bleeding and cutting, for every species. Read from
- * {@code data/carcasses/carcass_effects/default.json}, and again on {@code /reload}. A sound or particle that doesn't
- * exist, such as one of a mod that isn't installed, is left out.
+ * The noise and blood of hanging, bleeding and cutting. Read from {@code data/<namespace>/carcass_effects/}, and again
+ * on {@code /reload}. {@code carcasses:default} is for everything, except for cuts that name another file. A sound or
+ * particle that doesn't exist, such as one of a mod that isn't installed, is left out.
  */
 final class CarcassEffects {
     private record Sound(SoundEvent event, float volume, float pitch) {}
@@ -38,26 +42,32 @@ final class CarcassEffects {
 
     private record Drip(Spray spray, int interval, float chance) {}
 
+    /** {@code cutBreaks}: a cut also looks and sounds like the block breaking. */
     private record Effects(List<Sound> hangSounds, List<Sound> bleedSounds, List<Sound> cutSounds,
-            List<Spray> cutSpray, Optional<Drip> bleedDrip) {}
+            List<Spray> cutSpray, boolean cutBreaks, Optional<Drip> bleedDrip) {}
 
-    private static final ResourceLocation FILE = new ResourceLocation(Carcasses.MOD_ID, "default");
-    private static final Effects NONE = new Effects(List.of(), List.of(), List.of(), List.of(), Optional.empty());
-    private static volatile Effects effects = NONE;
+    static final ResourceLocation DEFAULT = new ResourceLocation(Carcasses.MOD_ID, "default");
+    private static final Effects NONE = new Effects(List.of(), List.of(), List.of(), List.of(), true,
+            Optional.empty());
+    private static volatile Map<ResourceLocation, Effects> effects = Map.of();
 
     private CarcassEffects() {}
 
+    private static Effects of(ResourceLocation file) {
+        return effects.getOrDefault(file, NONE);
+    }
+
     static void hang(ServerLevel level, BlockPos pos) {
-        play(level, pos, effects.hangSounds);
+        play(level, pos, of(DEFAULT).hangSounds);
     }
 
     static void startBleeding(ServerLevel level, BlockPos pos) {
-        play(level, pos, effects.bleedSounds);
+        play(level, pos, of(DEFAULT).bleedSounds);
     }
 
     /** Called every tick of a bleeding carcass. */
     static void drip(ServerLevel level, BlockPos pos, Vec3 wound) {
-        effects.bleedDrip.ifPresent(drip -> {
+        of(DEFAULT).bleedDrip.ifPresent(drip -> {
             // Carcasses take turns, so they don't all drip on the same tick.
             if (Math.floorMod(level.getGameTime() + pos.hashCode(), drip.interval) == 0
                     && level.random.nextFloat() < drip.chance) {
@@ -66,9 +76,13 @@ final class CarcassEffects {
         });
     }
 
-    static void cut(ServerLevel level, BlockPos pos, Vec3 wound) {
-        play(level, pos, effects.cutSounds);
-        effects.cutSpray.forEach(spray -> spray(level, wound, spray));
+    static void cut(ServerLevel level, BlockPos pos, BlockState block, Vec3 wound, ResourceLocation file) {
+        Effects cut = of(file);
+        if (cut.cutBreaks) {
+            level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, pos, Block.getId(block));
+        }
+        play(level, pos, cut.cutSounds);
+        cut.cutSpray.forEach(spray -> spray(level, wound, spray));
     }
 
     private static void play(ServerLevel level, BlockPos pos, List<Sound> sounds) {
@@ -91,14 +105,23 @@ final class CarcassEffects {
         @Override
         protected void apply(Map<ResourceLocation, JsonElement> files, ResourceManager resources,
                 ProfilerFiller profiler) {
-            effects = NONE;
-            try {
-                effects = parse(GsonHelper.convertToJsonObject(files.get(FILE), "effects"));
-                Carcasses.LOGGER.info("[Carcasses] loaded effects: {} sprays, {}", effects.cutSpray.size(),
-                        effects.bleedDrip.isPresent() ? "drips" : "no drips");
-            } catch (RuntimeException e) {
-                Carcasses.LOGGER.error("[Carcasses] effects file {} skipped, so there is no blood or sound: {}", FILE,
-                        e.getMessage());
+            Map<ResourceLocation, Effects> loaded = new HashMap<>();
+            files.forEach((file, json) -> {
+                try {
+                    loaded.put(file, parse(GsonHelper.convertToJsonObject(json, "effects")));
+                } catch (RuntimeException e) { // whatever is wrong with one file, the others still load
+                    Carcasses.LOGGER.error("[Carcasses] effects file {} skipped, so there is no blood or sound: {}",
+                            file, e.getMessage());
+                }
+            });
+            effects = Map.copyOf(loaded);
+            Carcasses.LOGGER.info("[Carcasses] loaded effects: {} sprays, {}; files: {}", of(DEFAULT).cutSpray.size(),
+                    of(DEFAULT).bleedDrip.isPresent() ? "drips" : "no drips", loaded.size());
+            // The species are loaded before the effects.
+            for (Species species : SpeciesFiles.all()) {
+                species.cutEffects().filter(file -> !files.containsKey(file)).forEach(file -> Carcasses.LOGGER.warn(
+                        "[Carcasses] {}: there is no effects file {}, so that cut has no sounds or spray", species.id(),
+                        file));
             }
         }
     }
@@ -119,7 +142,7 @@ final class CarcassEffects {
             drip = spray(entry).map(spray -> new Drip(spray, interval, chance));
         }
         return new Effects(sounds(json, "hang_sounds"), sounds(json, "bleed_sounds"), sounds(json, "cut_sounds"),
-                List.copyOf(sprays), drip);
+                List.copyOf(sprays), Species.flag(json, "cut_break", true), drip);
     }
 
     private static List<Sound> sounds(JsonObject json, String key) {

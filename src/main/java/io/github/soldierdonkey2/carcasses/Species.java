@@ -29,6 +29,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 
 /**
  * What the data file of a species says: which animal leaves the carcass, what it replaces, how it is hung, bled
@@ -49,11 +50,11 @@ public record Species(ResourceLocation id, Predicate<EntityType<?>> entity, Pred
     }
 
     /**
-     * One click: the parts it takes, what must be gone first, whether it needs no bleeding, its tools, and the loot
-     * table rolled once.
+     * One click: the parts it takes, what must be gone first, whether it needs no bleeding, its tools, the loot table
+     * rolled once, and the effects file with its sound and blood.
      */
     public record Cut(Set<String> parts, Set<String> after, boolean beforeBleeding, List<TagKey<Item>> tools,
-            ResourceLocation lootTable, Map<CarcassPose, Vec3> wounds) {
+            ResourceLocation lootTable, ResourceLocation effects, Map<CarcassPose, Vec3> wounds) {
         boolean isPossible(Set<String> removed) {
             return !removed.containsAll(parts) && removed.containsAll(after);
         }
@@ -76,6 +77,11 @@ public record Species(ResourceLocation id, Predicate<EntityType<?>> entity, Pred
 
     boolean isUsedUp(CarcassPose pose, Set<String> removed) {
         return cuts.get(pose).stream().allMatch(cut -> removed.containsAll(cut.parts()));
+    }
+
+    /** The effects files that its cuts name, each once. */
+    Stream<ResourceLocation> cutEffects() {
+        return cuts.values().stream().flatMap(List::stream).map(Cut::effects).distinct();
     }
 
     static Species parse(ResourceLocation id, JsonObject json) {
@@ -162,7 +168,10 @@ public record Species(ResourceLocation id, Predicate<EntityType<?>> entity, Pred
             cuts.add(new Cut(strings(GsonHelper.getAsJsonArray(cut, "parts")),
                     strings(GsonHelper.getAsJsonArray(cut, "after", new JsonArray())),
                     flag(cut, "before_bleeding", false), toolTags(cut),
-                    new ResourceLocation(GsonHelper.getAsString(cut, "loot_table")), Map.copyOf(wounds)));
+                    new ResourceLocation(GsonHelper.getAsString(cut, "loot_table")),
+                    cut.has("effects") ? new ResourceLocation(GsonHelper.getAsString(cut, "effects"))
+                            : CarcassEffects.DEFAULT,
+                    Map.copyOf(wounds)));
         }
         check(key, cuts);
         return List.copyOf(cuts);
