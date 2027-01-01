@@ -8,6 +8,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.AABB;
+import org.joml.Matrix3fc;
 import org.joml.Vector3f;
 
 import javax.annotation.Nullable;
@@ -67,6 +68,9 @@ final class CarcassMesh {
     /** The quads of one texture. */
     private record Layer(LayoutLook.Values<RenderType> type, List<Group> groups) {}
 
+    /** How large the mesh looks from one side, in blocks, and the point of it that is in the middle of what is seen. */
+    record Seen(float size, Vector3f centre) {}
+
     private final List<Layer> layers;
     private final AABB bounds;
 
@@ -112,6 +116,33 @@ final class CarcassMesh {
     /** How far the whole, fresh animal reaches, in blocks. */
     AABB bounds() {
         return bounds;
+    }
+
+    /**
+     * Measures the whole, fresh animal as seen along z once {@code view} has turned it: its width or its height,
+     * whichever is larger. Goes through every vertex, so keep the result.
+     */
+    Seen seen(Matrix3fc view) {
+        Vector3f low = new Vector3f(Float.POSITIVE_INFINITY);
+        Vector3f high = new Vector3f(Float.NEGATIVE_INFINITY);
+        Vector3f point = new Vector3f();
+        for (Layer layer : layers) {
+            for (Group group : layer.groups) {
+                if (!group.when.holdsForWhole()) {
+                    continue;
+                }
+                for (int i = 0; i < group.vertices.length; i += 8) {
+                    view.transform(point.set(group.vertices[i], group.vertices[i + 1], group.vertices[i + 2]));
+                    low.min(point);
+                    high.max(point);
+                }
+            }
+        }
+        float size = Math.max(high.x - low.x, high.y - low.y);
+        if (!(size > 0 && size < Float.POSITIVE_INFINITY)) { // nothing shows when whole
+            return new Seen(1, bounds.getCenter().toVector3f());
+        }
+        return new Seen(size, view.transformTranspose(low.add(high).mul(0.5F)));
     }
 
     /** Size of the whole, fresh animal, in pixels, to compare with tools/preview_layout.py. */

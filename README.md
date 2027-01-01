@@ -213,6 +213,8 @@ A carcass is drawn from a layout file in a resource pack, `assets/<namespace>/ca
 
 Everything is in pixels, 16 to a block. In the animal's own space, x points to its left, y along the spine from neck to tail and z from belly to back. A pose puts that in the block: the origin is the bottom centre, x and y are flipped (so y points down), and -z is the side the carcass faces.
 
+In an inventory slot the lying pose is scaled to fit. An animal as large as a polar bear, or larger, fills the slot. Smaller ones are drawn somewhat smaller, but larger than in true proportion: a rabbit takes three quarters of the width. `display.gui` in `models/item/carcass.json` sets the angle, and its `scale` the size of them all, where 1 lets the largest fill the slot.
+
 | Key | Meaning |
 | --- | --- |
 | `texture`, `texture_size` | The mob's texture, and the size its coordinates are given in. The texture may depend on a [look](#drawing-looks) |
