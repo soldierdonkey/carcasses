@@ -13,6 +13,9 @@ import net.minecraft.world.phys.Vec3;
 
 /** Draws the item as the lying carcass, in the state the item carries. */
 public final class CarcassItemRenderer extends BlockEntityWithoutLevelRenderer {
+    /** The longest animal, in blocks, that a slot shows whole at the scale in models/item/carcass.json. */
+    private static final double SLOT = 2.4;
+
     private static CarcassItemRenderer instance;
 
     private CarcassItemRenderer(Minecraft game) {
@@ -38,7 +41,13 @@ public final class CarcassItemRenderer extends BlockEntityWithoutLevelRenderer {
         AABB bounds = mesh.bounds();
         Vec3 centre = bounds.getCenter();
         pose.pushPose();
-        pose.translate(0.5 - centre.x, 0.5 - centre.y, 0.5 - centre.z);
+        pose.translate(0.5, 0.5, 0.5);
+        if (context == ItemDisplayContext.GUI) {
+            // A longer one is drawn smaller there. The others keep their true size.
+            float scale = (float) Math.min(1, SLOT / Math.max(bounds.getXsize(), bounds.getZsize()));
+            pose.scale(scale, scale, scale);
+        }
+        pose.translate(-centre.x, -centre.y, -centre.z);
         mesh.draw(state, pose, buffers, light, overlay);
         pose.popPose();
     }
