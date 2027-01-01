@@ -32,7 +32,7 @@ A body narrower than 6 has [other limits](#small-bodies) for some of these, and 
 | Step between the two shells of a section, on each side | 1.3 to 1.7 | 1 to 1.7; 1 on a body narrower than 11, or the corners of `cut_torso` stick out |
 | Step between a section and the next | 0.1 to 0.6, mostly 0.2 to 0.5 | 0.1 to 0.6, never 0 |
 | Step between pieces of a leg, on each side | 0.3 to 0.6; 0.9 to 1 at the front and back of the hind thigh | the same, never 0 |
-| Thinnest side of a hide box | 0.8 | 0.8 |
+| Thinnest side of a hide box | 0.8 | 0.8. Only in the [face of a small body](#small-bodies) may a side that shows a whole texel or more be 0.6 |
 | Thinnest side of a bone | 0.6 | 0.6 |
 | Loose flesh | sides of 0.6 to 3.5; on a cut face it may stand out only 0.3 | the same |
 | Sheets lying on something: cut faces, meat between ribs | 0.1 | the same |
@@ -169,6 +169,8 @@ Head down from the hind legs, belly to the viewer.
 
 These are drawn over the mob's texture, because a texture may have open eyes there, or none.
 
+**Measure the living face first:** how large each eye is and how far from the top of the head, on its front and its sides, and the same for the nose or snout. The shut eye, lid and slit together, is about as large as the living one and in its place, and the nose has the living one's size. A face with a large nose and two small slits beside it isn't that animal any more. A [small body](#small-bodies) has rules of its own for this.
+
 | Piece | How |
 | --- | --- |
 | Eyelid | A box painted with plain hide, standing out 0.35 in front and 0.15 at the side, over the upper half of the eye. Lid and eye together cover every texel of the living eye, in every texture you try |
@@ -177,7 +179,7 @@ These are drawn over the mob's texture, because a texture may have open eyes the
 | Tongue | Tile `tongue`, 2.4 wide, 0.7 thick, 5.1 long, off centre, sticking out about 2 |
 | Muzzle | Tile `muzzle` if the texture has no nose of its own that every resource pack keeps. Otherwise a box with the texture's snout. A pink nose is no `muzzle`: take pink that every pack keeps in one place (the sheep: from its painted ears). It belongs to the upper head: end it at the mouth line, even if the living one reaches lower |
 
-Lids, eyes and nose stand out from the head by 0.1 to 0.6, each by another amount.
+Lids, eyes and nose stand out from the head by 0.1 to 0.6, each by another amount. Look at the face from straight in front, with the head upright, beside the living one: that is where a wrong size or place shows first.
 
 ## Wounds and blood
 
@@ -316,6 +318,7 @@ A palette changes the meat, its dark seams, the thin fat and, slightly, the thic
 | Each part gone alone | `--stages head,right_foreleg,left_foreleg,shoulder,middle,right_hindleg,left_hindleg,rump`, and the same with `skin+` before each |
 | Stages with a part that can go [before bleeding](README.md#species-files) | `--check --stages fresh+wool,wool,wool+head`, and `wool+` before each later stage |
 | Each name of a [look](README.md#drawing-looks) that has its own texture, tint or shape | `--look coat=black`, with that name's texture as `mob.png` |
+| The head from the front and the side, beside the living mob's | the living head as a small layout of its own, its box, nose and ears at the living size; both with the root, neck and head turned to 0 |
 | The same views of the cow | to compare |
 
 The pictures in this guide are made by [`gen_style_pictures.py`](tools/gen_style_pictures.py) with a plain cow texture of our own. Pictures made with a mob's real texture stay out of the repo.
@@ -346,6 +349,7 @@ Looked at:
 - [ ] A [thick coat](#a-thick-coat) is smooth along the back, seen from behind in both poses.
 - [ ] No dark bands at the joints, no gaps you can see through, no pieces in the air.
 - [ ] Eyes shut or dull, with every texture you tried.
+- [ ] From straight in front, the head upright beside the living one: eyes and nose as large and in the same places, within the numbers for [small bodies](#small-bodies) if it is one, and the eyes above the nose.
 - [ ] No wound when fresh. One cut at the throat when drained.
 - [ ] Every cut shows meat, fat, bone and a hollow. No flat lids, no empty shells.
 - [ ] Skinned, fat is on the back and the flanks are dark; nothing of the hide is left but the hooves or paws, or a bird's shanks and feet.
@@ -381,12 +385,14 @@ Boxes can't be as big as the cow's here, and texels can't be as big either: they
 | Neck | one box, reaching 1.5 or more into the shoulder; the other [rules](#the-neck) hold | 2.8 x 2.15, out 0.95 |
 | Wound | slot 0.7 to 0.8 high, two lips on its lower edge and one on its upper | 0.75 |
 | Jaw, tongue | 0.8 thick; 1 wide and 0.5 thick, sticking out about 1 | |
-| Lid, eye | they stand out 0.1 to 0.2, with 0.4 to 0.5 of the eye showing | 0.45 |
+| Nose | exactly the living one's size, never enlarged to reach 0.8; up to 0.15 lower than on the living mob | 0.6 x 0.6, 0.14 lower |
+| Lid | one box for each eye, as large as the living eye and up to 0.05 more on each side, standing out 0.1 | 0.65 x 1.27 on an eye of 0.6 x 1.2 |
+| Slit | tile `hollow`, not stretched, 0.3 high, as if shut tight, as wide as the lid, 0.06 in front of it, all of it above the nose | 0.28 high |
 | Spine, breastbone | blocks about 1 wide, without spikes; two uneven blocks | 1; 0.8 |
 | Ribs | 0.6 by 0.6, 4 points, 1.65 apart, two pairs | 2 pairs |
 | Loose flesh | one or two lumps a section | |
 
-What holds as on the cow: 0.8 for hide and 0.6 for bone, the poses, the dead face, the palettes, the stages, and the tiles. `cut_neck`, `cut_torso`, `cut_limb` and `dried_blood` are stretched as always: their texels get fine, but fat, meat and hole still read.
+What holds as on the cow: 0.8 for hide, except in the face (`--check` can't tell the face from the rest: on a mob with texels under 0.8 it lets 0.6 pass wherever a side shows a whole texel, so look at the other parts yourself), and 0.6 for bone, the poses, the palettes, the stages, and the tiles. `cut_neck`, `cut_torso`, `cut_limb` and `dried_blood` are stretched as always: their texels get fine, but fat, meat and hole still read.
 
 **In this order, until it fits:**
 
@@ -397,7 +403,7 @@ What holds as on the cow: 0.8 for hide and 0.6 for bone, the poses, the dead fac
 5. **Drop** ribs from the back, then every other loose lump of flesh. The gap between ribs stays: a small animal has few ribs, not thin ones.
 6. **Paint on** what is left: rely on the mob's texture for a detail that would need a box thinner than 0.8.
 
-Never drop: a bend in every leg and in the neck, the dead face, one cut face with its hollow for every cut that leaves something, two pairs of ribs, the rope.
+Never drop: the dead face (nor enlarge it), a bend in every leg and in the neck, one cut face with its hollow for every cut that leaves something, two pairs of ribs, the rope.
 
 **Hide and meat are elements of their own.** One element with both would squeeze the whole painted animal, 12 x 18 x 10 texels, into the box. So:
 
@@ -408,7 +414,16 @@ Never drop: a bend in every leg and in the neck, the dead face, one cut face wit
 
 **Long ears** hang from one joint each and fall as the head lies: on the ground away from the head, never on the neck or the back, one lower than the other; hanging, down past the face and spread, so that they show from the front.
 
-**Coats with eyes of different sizes** share one pair of lids that covers the largest: the killer bunny's eyes are twice as wide as other rabbits', so a second, small lid closes the outer corner on all of them.
+**The face of a small animal** has the living mob's measures in texels, not the cow's in pixels. The rabbit was first drawn by the cow's: a nose of 0.9 because hide had to be 0.8, lids over more than half of the face, and a slit of 0.45 under them. That left two specks of eye on one level with a nose of twice the living one's area. So:
+
+- **Place:** a slit at the lower edge of the eye, as on the cow, ends up beside the nose, because a small animal's nose begins above the lower edge of its eyes. Put it just above the nose instead, a little below the middle of the lid: on the rabbit its own middle is 0.7 of the way down. Seen from the front, its middle is at least a sixth of the head's height above the nose's, and no part of it is beside the nose.
+- **The lid is a full one,** behind the slit, and covers the whole living eye, not its upper half.
+- **The lid has the coat's own shadow,** or the eye is gone at a few blocks' distance, as nothing but the slit is left of it. Take the darkest plain texel of the head that is there in every coat: on the rabbit the lower back corner of the cheek, `"slice": [-5, 2, 0, -4, 4, 1.4]`. So the shut eye keeps the outline of the living one. Give its `top` the hide of the head's top with `ends`, for each eye apart if a coat is spotted.
+- **Beside the living one,** lid and slit cover 0.8 to 1.3 of the living eye's area, and the nose 0.8 to 1.
+
+**A coat with larger eyes** gets lids and slits of its own, in place of the others': the killer bunny's eyes are twice as wide as other rabbits', so it has a wider pair with `"when": ["coat=evil"]`, and the usual pair has `"when": ["!coat=evil"]`. Don't put a second lid beside the first: in the game the step between them shows as a dotted bright line. One wide pair for all coats would be a plate across the whole face.
+
+**Approved exception:** [the chicken](src/main/resources/assets/carcasses/carcasses/chicken.json) was drawn before these rules. Its beak has the living one's size, but a slit of 0.38 lies right on it, and its white lids reach round to the side. It stays so. Don't copy it for the next small face.
 
 ### Large bodies
 

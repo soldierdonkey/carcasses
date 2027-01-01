@@ -288,16 +288,33 @@ def shapes(layout, looks):
                 yield f"{look}={name}, ", looks | {look: name}
 
 
+def hide_sides(element, layout):
+    """The three sides of a box painted with hide, each in pixels and in texels of the mob's texture."""
+    box, piece = element["box"], element.get("slice", [0, 0, 0, *layout["unwraps"][element["hide"]][2:]])
+    return list(zip(np.array(box[3:]) - box[:3], np.array(piece[3:]) - piece[:3]))
+
+
+def hide_texel(layout):
+    """How large a texel of the hide usually is, in pixels: 1 or a little more, or less if the game draws the mob smaller."""
+    sizes = [side / texels for element in layout["elements"] if "hide" in element and "box" in element
+             for side, texels in hide_sides(element, layout) if texels >= 1]
+    return np.median(sizes) if sizes else 1
+
+
 def problems(layout, gore, looks, more=(), room=ROOM):
     """What STYLE.md forbids, as far as it can be measured. `more` are stages to check beside the usual ones."""
     found, bottom, usual = [], 16 - 16 * room, usual_stages(layout)
+    small = hide_texel(layout) < 0.8                    # the rabbit 0.63, the other animals 1 to 1.2
     for number, element in enumerate(layout["elements"]):
         box = element.get("box")
         size = sorted(np.array(box[3:]) - box[:3]) if box else element["size"]
         if min(size) <= 0:
             found.append(f"element {number}: a side of its box is 0 or less")
-        elif "hide" in element and min(size) < 0.79:
-            found.append(f"element {number}: hide only {min(size):.2f} thick, 0.8 is the least")
+        elif "hide" in element and box:
+            for side, texels in hide_sides(element, layout):
+                least = 0.6 if small and texels >= 1 else 0.8   # meant for the face, which can't be told from the rest
+                if side < least - 0.01:
+                    found.append(f"element {number}: hide only {side:.2f} thick, {least} is the least")
         elif element.get("tile") in ("bone", "rib") and min(size) < 0.59:
             found.append(f"element {number}: bone only {min(size):.2f} thick, 0.6 is the least")
     alone = [(f"{'skinned, ' * skinned}{part} gone", [part] + ["skin"] * skinned, True)
