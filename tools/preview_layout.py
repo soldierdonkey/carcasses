@@ -218,6 +218,8 @@ def boxes(layout, gore, element, skinned):
             unwrap = meat
             inset = element.get("inset", 0)
             box += np.array([inset, 0, inset, -inset, 0, -inset])
+        if not element.get("ends", {}).keys() <= {"top", "bottom"}:
+            raise SystemExit(f"'ends' can only have top and bottom, as in the game: {element}")
         ends = element.get("ends", {}) if texture != "gore" else {}
         uv = lambda face: ends.get(face) or unwrap_uv(unwrap, piece, face)
     elif "meat" in element:
