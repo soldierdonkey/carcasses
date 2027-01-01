@@ -11,12 +11,18 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import javax.annotation.Nullable;
+
 /** Draws the item as the lying carcass, in the state the item carries. */
 public final class CarcassItemRenderer extends BlockEntityWithoutLevelRenderer {
     /** The longest animal, in blocks, that a slot shows whole at the scale in models/item/carcass.json. */
     private static final double SLOT = 2.4;
 
     private static CarcassItemRenderer instance;
+
+    /** See {@link #carried}. Only for the next item that is drawn. */
+    @Nullable
+    private CarcassState carried;
 
     private CarcassItemRenderer(Minecraft game) {
         super(game.getBlockEntityRenderDispatcher(), game.getEntityModels());
@@ -29,10 +35,19 @@ public final class CarcassItemRenderer extends BlockEntityWithoutLevelRenderer {
         return instance;
     }
 
+    /**
+     * What to draw if the next item turns out to be the carcass that a player carries with Carry On: that mod draws it
+     * without a display context. Null if it can't be one.
+     */
+    void carried(@Nullable CarcassState state) {
+        carried = state;
+    }
+
     @Override
     public void renderByItem(ItemStack stack, ItemDisplayContext context, PoseStack pose, MultiBufferSource buffers,
             int light, int overlay) {
-        CarcassState state = CarcassState.of(stack);
+        CarcassState state = carried != null && context == ItemDisplayContext.NONE ? carried : CarcassState.of(stack);
+        carried = null;
         CarcassMesh mesh = CarcassLayouts.get(state.species(), CarcassPose.LYING);
         if (mesh == null) {
             return;

@@ -1,9 +1,11 @@
 package io.github.soldierdonkey2.carcasses;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.common.MinecraftForge;
@@ -15,16 +17,27 @@ import tschipp.carryon.common.carry.CarryOnDataManager;
 import tschipp.carryon.common.carry.PickupHandler;
 import tschipp.carryon.common.config.ListHandler;
 
+import javax.annotation.Nullable;
+
 /**
  * Lets the mod Carry On move carcasses larger than a block. It knows only single blocks: it must take the carcass's own
- * block when an extra one is clicked, and ask for room before it puts one down. Only loaded if that mod is installed.
+ * block when an extra one is clicked, and ask for room before it puts one down. It also tells which carcass a player
+ * carries, to draw it. Only loaded if that mod is installed.
  */
-final class CarryOnSupport {
+public final class CarryOnSupport {
     private CarryOnSupport() {}
 
     static void register() {
         MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGHEST, CarryOnSupport::pickUp);
         MinecraftForge.EVENT_BUS.addListener(CarryOnSupport::putDown);
+    }
+
+    /** The carcass that this player carries, as if at this place, or null. Players also know it of each other. */
+    @Nullable
+    public static CarcassBlockEntity carried(Player player, BlockPos pos) {
+        CarryOnData data = CarryOnDataManager.getCarryData(player);
+        return data.isCarrying(CarryOnData.CarryType.BLOCK)
+                && data.getBlockEntity(pos) instanceof CarcassBlockEntity carcass ? carcass : null;
     }
 
     /** Before Carry On looks at the click itself. It decides whether the player may carry, and measures the distance. */
@@ -54,13 +67,12 @@ final class CarryOnSupport {
         if (!(event.getEntity() instanceof ServerPlayer player) || !event.getPlacedBlock().canBeReplaced()) {
             return;
         }
-        CarryOnData carried = CarryOnDataManager.getCarryData(player);
-        if (!carried.isCarrying(CarryOnData.CarryType.BLOCK)
-                || !(carried.getBlockEntity(event.getPos()) instanceof CarcassBlockEntity carcass)) {
+        CarcassBlockEntity carcass = carried(player, event.getPos());
+        if (carcass == null) {
             return;
         }
         // As Carry On turns it: like a block placed by hand, except that it keeps the pose, unless its config says not to.
-        BlockState block = carried.getBlock().setValue(CarcassBlock.FACING, player.getDirection().getOpposite());
+        BlockState block = carcass.getBlockState().setValue(CarcassBlock.FACING, player.getDirection().getOpposite());
         if (ListHandler.isPropertyException(CarcassBlock.POSE)) {
             block = block.setValue(CarcassBlock.POSE, CarcassPose.LYING);
         }

@@ -17,7 +17,7 @@ A rabbit carcass keeps its coat: any of the six, or the killer bunny's. A rabbit
 
 A polar bear is as large as the living one: lying it is three blocks long, hanging it is two high, with its head and forelegs in the block below. It gives beef, as vanilla has no meat of its own for it, and with the last cut the fish that it drops in vanilla.
 
-At any stage a carcass can be broken and gives itself back as it is. One taken down half-bled has to bleed again from the start; what was cut off stays off. To get one with commands:
+At any stage a carcass can be broken and gives itself back as it is. One taken down half-bled has to bleed again from the start; what was cut off stays off. With Carry On installed, a carried carcass looks as it is: its animal, its looks and what was cut off. To get one with commands:
 
 ```
 /give @p carcasses:carcass

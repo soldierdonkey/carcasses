@@ -16,6 +16,7 @@ Minecraft 1.20.1, Forge 47+.
 - Species files: the rules of an animal are data, with its loot, tools, sounds and blood.
 - Species files can set how many free blocks a carcass needs to hang, one to three.
 - Species files can give a carcass a hitbox of up to three blocks in each direction. All of it can be clicked, bumped into and broken as one, and moved with Carry On.
+- Carry On shows the carcass that is carried, with its looks and its cuts, to other players too.
 - Species files can allow a cut before the animal has bled out, and give a cut its own sounds and blood, or none.
 - Species files can name an animal's looks, such as its coat. The carcass keeps them, and its textures, tints and loot can depend on them.
 - The language file can name a part that is gone, such as `Shorn`, for the tooltip to show instead of `Partly butchered`.
