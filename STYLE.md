@@ -22,12 +22,12 @@ Units are pixels, 16 to a block. In the animal's own space x points to its left,
 
 ### Box sizes
 
-A body narrower than 6 has [other limits](#small-bodies) for some of these.
+A body narrower than 6 has [other limits](#small-bodies) for some of these, and one wider than 13 [too](#large-bodies).
 
 | What | Cow | Rule for every species |
 | --- | --- | --- |
 | Main boxes of the body | sides of 6 to 12.4 | none longer than 13 |
-| Length of a body section (shoulder, middle, rump) | 6.4 to 7.1, overlapping its neighbours by 1 to 1.5 | 4 to 7. Shorter than 4: merge it with its neighbour |
+| Length of a body section (shoulder, middle, rump) | 6.4 to 7.1, overlapping its neighbours by 1 to 1.5 | 4 to 7, on a [large body](#large-bodies) up to 13. Shorter than 4: merge it with its neighbour |
 | Length of a piece of a leg | 3 to 6.2 | 3 to 6. Shorter than 3: merge it |
 | Step between the two shells of a section, on each side | 1.3 to 1.7 | 1 to 1.7; 1 on a body narrower than 11, or the corners of `cut_torso` stick out |
 | Step between a section and the next | 0.1 to 0.6, mostly 0.2 to 0.5 | 0.1 to 0.6, never 0 |
@@ -160,7 +160,7 @@ Head down from the hind legs, belly to the viewer.
    | --- | --- | --- | --- |
    | 1 | 0 | 23.6 | chicken (3.4), rabbit (6) |
    | 2, also without the key | -16 | 39.6 | cow (-15.8), pig, sheep |
-   | 3, the most | -32 | 55.6 | polar bear |
+   | 3, the most | -32 | 55.6 | polar bear (-31.4) |
 
    Take the least that fits the whole animal, with its head, forelegs and tail. Don't shrink an animal or fold it up to need less.
 - `shifts` move the hind legs (cow: 1.2 towards the tail, 3 towards the back) from where they are when lying to under the rump. With short legs, shift them until the shank and half the thigh are free of the body (the pig: 2.2).
@@ -267,6 +267,7 @@ A palette changes the meat, its dark seams, the thin fat and, slightly, the thic
    | The animal | Start from |
    | --- | --- |
    | Body 11 wide or more | `cow.json` |
+   | Body wider than 13 | `polar_bear.json`, by hand, by [large bodies](#large-bodies). The script makes boxes that are too large |
    | Body narrower than 11 | `--from pig.json`: it has the smaller steps, and none of the [faults of the cow](#faults-of-the-cow) |
    | Legs of about 12, or of about 6 | the cow's, or the pig's. `--legs-from` takes them from the other one |
    | Body sections shorter than 4, or a body narrower than 6 | the script refuses. Draw it by hand, by [small bodies](#small-bodies) or [birds](#birds) |
@@ -340,14 +341,14 @@ Looked at:
 
 - [ ] Fresh, it reads as dead, not asleep and not standing, in both poses and from every side.
 - [ ] You can tell which animal it is with the hide on, and still by its shape without it.
-- [ ] Beside the cow, boxes, texels and ribs look equally large. On a small body only bones do: its texels are those of the living mob beside it, on hide and meat alike.
+- [ ] Beside the cow, boxes, texels and ribs look equally large. On a small body only bones do: its texels are those of the living mob beside it, on hide and meat alike. On a large body bones and gore do, and the hide's texels are the living mob's.
 - [ ] Beside the living animal, the head sits as close to the shoulders, give or take the wound. From behind and from the side, in both poses, the neck is no waist.
 - [ ] A [thick coat](#a-thick-coat) is smooth along the back, seen from behind in both poses.
 - [ ] No dark bands at the joints, no gaps you can see through, no pieces in the air.
 - [ ] Eyes shut or dull, with every texture you tried.
 - [ ] No wound when fresh. One cut at the throat when drained.
 - [ ] Every cut shows meat, fat, bone and a hollow. No flat lids, no empty shells.
-- [ ] Skinned, fat is on the back and the flanks are dark; nothing of the hide is left but the hooves, or a bird's shanks and feet.
+- [ ] Skinned, fat is on the back and the flanks are dark; nothing of the hide is left but the hooves or paws, or a bird's shanks and feet.
 - [ ] Each part gone alone leaves no hole and no floating piece, except the legs of a missing `rump` or `shoulder`.
 
 ## Faults of the cow
@@ -363,7 +364,7 @@ Approved with these. Don't copy them:
 
 ## Bodies unlike the cow
 
-**Provisional**, except [small bodies](#small-bodies), which the rabbit has tested, and [birds](#birds), which the chicken has. Nobody has drawn one of the others yet. Whoever draws the first of a kind corrects its rules here. Box sizes, steps, palettes, gore tiles, the dead face, "slack" and the checklist are the same for every body and stay as they are, except where small bodies and birds say otherwise.
+**Provisional**, except [small bodies](#small-bodies), which the rabbit has tested, [large bodies](#large-bodies), which the polar bear has, and [birds](#birds), which the chicken has. Nobody has drawn one of the others yet. Whoever draws the first of a kind corrects its rules here. Box sizes, steps, palettes, gore tiles, the dead face, "slack" and the checklist are the same for every body and stay as they are, except where small bodies, large bodies and birds say otherwise.
 
 ### Small bodies
 
@@ -408,6 +409,21 @@ Never drop: a bend in every leg and in the neck, the dead face, one cut face wit
 **Long ears** hang from one joint each and fall as the head lies: on the ground away from the head, never on the neck or the back, one lower than the other; hanging, down past the face and spread, so that they show from the front.
 
 **Coats with eyes of different sizes** share one pair of lids that covers the largest: the killer bunny's eyes are twice as wide as other rabbits', so a second, small lid closes the outer corner on all of them.
+
+### Large bodies
+
+For a body wider than 13, such as [the polar bear](src/main/resources/assets/carcasses/carcasses/polar_bear.json) (16.8 wide, 31.2 long, drawn by the game at 1.2). Tested on it, so not provisional any more. It is as large as the living one.
+
+- **Texels** are those of the living mob, here 1.2 pixels, for the hide. The meat's are 1.4 across and 1.6 along, as the painted body is stretched over the trunk.
+- **Three sections, one for each part**, 11 to 12.4 long, instead of sections of 7: more of them are more seams on the back. None is longer than 13.
+- **No box is wider than 13**, so the wide shell is two flanks, 5.5 wide, on either side of the deep one. The steps between them are the cow's largest, 1.6 to 1.7. It has no ridge, hip bones or hanging belly: the back is one smooth surface, by the rules of [a thick coat](#a-thick-coat).
+- **The upper legs stay below the flank** when it lies: a corner of the thigh that comes out on top looks like a splinter from behind. Shift those two legs towards the spine by 1, start the thigh only 2 above its joint, and keep the sag at 27 or less.
+- **Neck:** the [rules](#the-neck) hold. The bear's is 2.1 out (reckoned with the depth of its chest, 12, not of its rump), 10.1 x 8.4 at the shoulder and 9 x 7.5 at the head, so it is thicker than the head and shows about 2. The cut lies right behind the jaw, as on an animal that is less than 2 out: no 1.3 of neck between them.
+- **Weight:** lying, turn `root` 2 further about z, so that the narrower shoulders reach the floor as the rump does, and shift the neck 1 towards the floor. The head is too far up otherwise.
+- **Ribs and bones** are the cow's, up to 0.1 thicker, and 1.9 apart: five pairs in the front and five in the middle. A small animal has few ribs, a large one many.
+- **Paws** instead of hooves: a joint of their own, a box longer to the front than the shank, and four claws of 0.8. They keep their fur when skinned.
+- **Hide and meat are elements of their own**, as on a [small body](#small-bodies), because vanilla unwraps this trunk in two halves of different size: `chest` for the shoulder, and `rump` for the middle and the rump. Skinned, it is smaller by more than usual on each side: 0.7 on the trunk, 0.45 to 0.85 on the sides of the legs and 0.4 to 0.5 on the neck. Keep the slices off the edges where the halves meet, or a yellowish band runs across the back.
+- **Its `hitbox`** goes around the trunk, over a block if need be ([README](README.md#hitbox)). Move `root` until the trunk, not the whole animal, is in the middle of its block.
 
 ### Birds
 
