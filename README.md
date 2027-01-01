@@ -114,7 +114,7 @@ A look is something that differs between animals of one species, such as the coa
 
 Looks and names use `a-z`, `0-9` and `_`. The [layout file](#drawing-carcasses) and the [loot](#loot-by-look) can depend on them.
 
-`starts_without` is for a part that an animal can lose alive. For each part it has the `nbt` to read, and the `values` with which the part is already gone. A sheep with its wool as a part of its own:
+`starts_without` is for a part that an animal can lose alive. For each part it has the `nbt` to read, and the `values` with which the part is already gone. A mistyped `nbt` gives no warning here: the part is then there on every animal. A sheep with its wool as a part of its own:
 
 ```json
 "looks": {
