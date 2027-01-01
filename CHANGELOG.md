@@ -5,13 +5,14 @@
 Minecraft 1.20.1, Forge 47+.
 
 ### Added
-- Cow, pig, sheep, rabbit and chicken carcasses, lying or hanging: whole, bled out, head off, skinned or plucked, and after each cut of meat but the last. They wear the loaded texture of the animal.
-- Adult cows, pigs, sheep, rabbits and chickens leave a carcass in place of their meat, leather, wool, hide, rabbit's foot and feathers.
+- Cow, pig, sheep, rabbit, chicken and polar bear carcasses, lying or hanging: whole, bled out, head off, skinned or plucked, and after each cut of meat but the last. They wear the loaded texture of the animal.
+- Adult cows, pigs, sheep, rabbits, chickens and polar bears leave a carcass in place of their meat, leather, wool, hide, rabbit's foot, feathers and fish.
 - A sheep carcass has wool in the sheep's colour. Shears take it off for 1 to 3 wool, at any time before the skin. A sheep sheared alive leaves a carcass without wool.
 - A rabbit carcass keeps its coat, the killer bunny's included. It needs only one free block to hang.
 - A chicken carcass is plucked instead of skinned, for 1 to 2 feathers, and more with Looting. It needs only one free block to hang too.
+- A polar bear carcass is as large as the living one: three blocks long on the ground, and it needs three free blocks to hang. It gives 4 to 9 beef, and the fish it had eaten. In a slot it is drawn smaller, so that all of it shows.
 - Carcasses can be hung from a chain, and give themselves back when broken.
-- Hanging carcasses bleed out, a cow in 45 seconds, a pig and a sheep in 35 and a rabbit and a chicken in 15, and drained ones are cut up for loot: five cuts, or four for a rabbit or a chicken.
+- Hanging carcasses bleed out, a polar bear in 60 seconds, a cow in 45, a pig and a sheep in 35 and a rabbit and a chicken in 15, and drained ones are cut up for loot: five cuts, or four for a rabbit or a chicken.
 - Species files: the rules of an animal are data, with its loot, tools, sounds and blood.
 - Species files can set how many free blocks a carcass needs to hang, one to three.
 - Species files can give a carcass a hitbox of up to three blocks in each direction. All of it can be clicked, bumped into and broken as one, and moved with Carry On.
