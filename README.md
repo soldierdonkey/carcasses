@@ -34,7 +34,7 @@ At any stage a carcass can be broken and gives itself back as it is. One taken d
 /setblock ~ ~ ~ carcasses:carcass[facing=north,pose=hanging]{Drained:1b,Removed:["head","skin"]}
 ```
 
-The third and fourth are for species with [looks](#looks), the sheep and the rabbit; the others have none.
+The third and fourth are for species with [looks](#looks), the sheep and the rabbit; the others have none. These carcasses, except the plain cow, don't stack with those that an animal left, until they have been laid down and broken. To make them stack at once, as from a loot table or another mod, write what the game saves: `{BlockEntityTag:{Species:"carcasses:cod",id:"carcasses:carcass"}}`, with the `Looks` if the species has any.
 
 The carcass wears whichever texture of the animal is loaded, at any resolution, as long as it keeps vanilla's layout.
 
