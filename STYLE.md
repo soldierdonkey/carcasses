@@ -274,7 +274,7 @@ A palette changes the meat, its dark seams, the thin fat and, slightly, the thic
    | Body wider than 13 | `polar_bear.json`, by hand, by [large bodies](#large-bodies). The script makes boxes that are too large |
    | Body narrower than 11 | `--from pig.json`: it has the smaller steps, and none of the [faults of the cow](#faults-of-the-cow) |
    | Legs of about 12, or of about 6 | the cow's, or the pig's. `--legs-from` takes them from the other one |
-   | Body sections shorter than 4, or a body narrower than 6 | the script refuses. Draw it by hand, by [small bodies](#small-bodies) or [birds](#birds) |
+   | Body sections shorter than 4, or a body narrower than 6 | the script refuses. Draw it by hand, by [small bodies](#small-bodies), [birds](#birds) or [fish](#fish) |
 
 3. **Scale it with the script.** For a sheep:
 
@@ -314,7 +314,7 @@ A palette changes the meat, its dark seams, the thin fat and, slightly, the thic
 
 | Picture | Options |
 | --- | --- |
-| All stages, five views | none (the default sheet) |
+| All stages, five views, or three without a hanging pose | none (the default sheet) |
 | Close up, from the front, the head and behind | `--size 900 --stages 1,3 --views lying:150:-20,lying:20:-35,lying:100:-10` |
 | Hanging, front and back | `--size 900 --stages 1,5 --views hanging:200:0,hanging:0:0` |
 | Each part gone alone | `--stages head,right_foreleg,left_foreleg,shoulder,middle,right_hindleg,left_hindleg,rump`, and the same with `skin+` before each |
@@ -334,10 +334,10 @@ For the reviewer. Every line is a yes or no; one no fails it.
 Measured:
 
 - [ ] `--check` finds nothing: no faces in one plane, nothing too thin, the lying one on the floor, the hanging one no higher than 24 and no lower than its [room](#hanging) allows.
-- [ ] Hanging, the highest point is between 23 and 24.
+- [ ] Hanging, the highest point is between 23 and 24. A [fish](#fish) has no hanging pose, and no line about one counts for it.
 - [ ] No body box is longer than 13, no section shorter than 4 and no leg piece shorter than 3, unless it is all of it. On a [small body](#small-bodies): 3 and 2. On a [bird](#birds): 3.5 and 1.2.
-- [ ] Each section has two shells with a step of 1 to 1.7, or its body is narrower than 6, or it is a [bird's](#birds) feathers or plucked body.
-- [ ] The neck is within 0.5 of every rule [above](#the-neck): how far out the head is, both boxes (on a small body, its one box), and the turn of the head. Or it is a bird's, within 0.5 of [those](#birds).
+- [ ] Each section has two shells with a step of 1 to 1.7, or its body is narrower than 6, or it is a [bird's](#birds) feathers or plucked body, or a pufferfish.
+- [ ] The neck is within 0.5 of every rule [above](#the-neck): how far out the head is, both boxes (on a small body, its one box), and the turn of the head. Or it is a bird's, within 0.5 of [those](#birds), or it is a fish, which has none.
 - [ ] Any two legs differ by at least 15 degrees in total, and every leg is bent.
 - [ ] Every tile is from `gore.json`, and the palette is the one in the table.
 - [ ] `fit_layout.py wounds --check` finds nothing.
@@ -350,11 +350,11 @@ Looked at:
 - [ ] Beside the living animal, the head sits as close to the shoulders, give or take the wound. From behind and from the side, in both poses, the neck is no waist.
 - [ ] A [thick coat](#a-thick-coat) is smooth along the back, seen from behind in both poses.
 - [ ] No dark bands at the joints, no gaps you can see through, no pieces in the air.
-- [ ] Eyes shut or dull, with every texture you tried.
+- [ ] Eyes shut or dull, with every texture you tried. A fish's are open and dull.
 - [ ] From straight in front, the head upright beside the living one: eyes and nose as large and in the same places, within the numbers for [small bodies](#small-bodies) if it is one, and the eyes above the nose.
-- [ ] No wound when fresh. One cut at the throat when drained.
+- [ ] No wound when fresh. One cut at the throat when drained, but none on a fish.
 - [ ] Every cut shows meat, fat, bone and a hollow. No flat lids, no empty shells.
-- [ ] Skinned, fat is on the back and the flanks are dark; nothing of the hide is left but the hooves or paws, or a bird's shanks and feet.
+- [ ] Skinned, fat is on the back and the flanks are dark; nothing of the hide is left but the hooves or paws, or a bird's shanks and feet, or a pufferfish's tail fin.
 - [ ] Each part gone alone leaves no hole and no floating piece, except the legs of a missing `rump` or `shoulder`.
 
 ## Faults of the cow
@@ -370,7 +370,7 @@ Approved with these. Don't copy them:
 
 ## Bodies unlike the cow
 
-**Provisional**, except [small bodies](#small-bodies), which the rabbit has tested, [large bodies](#large-bodies), which the polar bear has, and [birds](#birds), which the chicken has. Nobody has drawn one of the others yet. Whoever draws the first of a kind corrects its rules here. Box sizes, steps, palettes, gore tiles, the dead face, "slack" and the checklist are the same for every body and stay as they are, except where small bodies, large bodies and birds say otherwise.
+**Provisional**, except [small bodies](#small-bodies), which the rabbit has tested, [large bodies](#large-bodies), which the polar bear has, [birds](#birds), which the chicken has, and [fish](#fish), which the cod, the salmon and the pufferfish have. Nobody has drawn one of the others yet. Whoever draws the first of a kind corrects its rules here. Box sizes, steps, palettes, gore tiles, the dead face, "slack" and the checklist are the same for every body and stay as they are, except where small bodies, large bodies, birds and fish say otherwise.
 
 ### Small bodies
 
@@ -461,10 +461,40 @@ Tested on [the chicken](src/main/resources/assets/carcasses/carcasses/chicken.js
 
 ### Fish
 
-- Lying only, no wound, no draining: the stages are whole, head off, skinned or gutted, and cut.
-- One or two body sections with two shells, if at least 6 across. Fins and tail fin are boxes 0.8 thick, not flat planes.
-- Slack is a curved spine: head and tail turned 8 to 15, the tail fin lying on the floor. The mouth is open and the eye dull but open, as fish have no lids.
-- Ribs are too fine for boxes: show the spine with short spikes, and paint nothing else.
+Tested on [the cod](src/main/resources/assets/carcasses/carcasses/cod.json) (body 2 x 4, 15 long with its tail), [the salmon](src/main/resources/assets/carcasses/carcasses/salmon.json) (3 x 5, 25 long) and [the pufferfish](src/main/resources/assets/carcasses/carcasses/pufferfish.json) (8 x 8 x 8, fully puffed), so not provisional any more. They are as large as the living ones, with texels of 1 pixel.
+
+**Stages.** Lying only: no hanging pose, no wound, no draining, no gutting.
+
+| Fish | Parts, in the order they come off | Stages |
+| --- | --- | --- |
+| Cod, salmon | `head`, `upper_fillet`, `lower_fillet` | whole, head off, upper fillet off with the spine showing |
+| Pufferfish | `skin`, `meat` | whole, skinned |
+
+The upper fillet is the left side, as a fish lies on its right.
+
+**All fish**
+
+- Vanilla's fish lie along z in the model and in the texture. Give every joint a second one in the same place, turned `[-90, 0, 0]` (`rear_hide`), and use it for everything but `meat`: there x is as before, y runs from back to belly and z from nose to tail, so vanilla's own boxes fit. `cut_fillet` counts on it.
+- **Fins are boxes 0.8 to 1 thick,** not flat planes. Vanilla's are painted on one side with holes in them, so build the shape from a few boxes: each gets an unwrap of size 0 in the middle of a painted spot, as for [flat parts](#birds). A tail fin is a base and two lobes on joints of their own, 35 to 45 apart.
+- **Fins are limp:** the upper side fin lies flat on the body and points to the tail, the lower one lies on the floor and sticks out at the belly.
+- **The eye is open and dull,** as fish have no lids: `fish_eye`, as large as the living eye and up to 0.2 more, standing out 0.1.
+- **The mouth is open** by 9 to 22: the lowest row of the head's texels is the jaw, with `hollow` on both sides of the gap.
+
+**Cod and salmon**
+
+- **Two halves:** each body section is one box cut in two along the spine, one half for each fillet, with the side between them left out. They share no face, so no seam shows while both are there. No crossed shells, as the body is narrower than 6.
+- **Sections** of 3.5 to 4.3, with steps of 0.1 to 0.35 on each side.
+- **Slack is a curved back,** bent towards the belly: 20 from the head to the last section on the cod and 28 on the salmon, and the tail fin 12 to 14 more. Turned the other way, about z, head and tail drop to the floor: 4 to 9 for the head, 9 to 11 in all for the tail.
+- **Head off:** `cut_neck` over the whole neck, a stub of spine 0.9 out, and one lump of flesh for each fillet. With the upper fillet gone too, `flesh` on what is left.
+- **Upper fillet off:** `cut_fillet` on the lower half, and on it the spine: blocks of 0.75 to 1 with gaps of 0.3, half sunk in, and spikes of 0.6 that lean back by 25 to 40, 1.7 to 2 apart, as many below the spine as above: 3 on the cod, 8 on the salmon. The front ones below cross a dark hollow, `cavity`, along the belly. They stand for the ribs too: finer ones are too thin for boxes.
+- The spine, the tail fin and the fins on the back belong to no part: they stay until the last cut.
+
+**Pufferfish**
+
+- **A ball is three boxes** that cross, one longer along each axis, with steps of 1. It lies on its side, turned by about 40 on the floor, so that its face shows from the front.
+- **Spines** are boxes of 0.8, where vanilla has them: a row is a joint in the middle of the body, turned to an edge. No two rows lean alike, and those at the floor lie flat.
+- A short tail with a fin hangs to the floor, though the puffed one of vanilla has none.
+- **Skinned,** it is slimmer and lies on a joint of its own, moved down until it is on the floor again. It keeps the beak, the eyes and the tail fin, or nobody would know it.
 
 ### Humanoids
 
