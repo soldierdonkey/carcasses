@@ -17,6 +17,7 @@ import java.io.Reader;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -33,14 +34,20 @@ final class CarcassLayouts extends SimpleJsonResourceReloadListener {
         super(GSON, "carcasses");
     }
 
-    /** The mesh of a species, or null if it has no layout that works. */
+    /** The mesh of a species, or null if it has no layout that works. In a pose that its layout lacks, it lies. */
     static CarcassMesh get(ResourceLocation species, CarcassPose pose) {
         Map<CarcassPose, CarcassMesh> poses = meshes.get(species);
         if (poses == null) {
             warnOnce(species, "[Carcasses] no carcass layout for {}, so it is not drawn", species);
             return null;
         }
-        return poses.get(pose);
+        CarcassMesh mesh = poses.get(pose);
+        if (mesh == null) { // an animal that can't be hung, such as a fish, needs only the lying pose
+            warnOnce(List.of(species, pose), "[Carcasses] the layout of {} has no pose {}, so it is drawn lying", species,
+                    pose.getSerializedName());
+            return poses.get(CarcassPose.LYING);
+        }
+        return mesh;
     }
 
     /** Logs a warning about {@code what} the first time after each load, as drawing comes back to it every frame. */
@@ -82,10 +89,6 @@ final class CarcassLayouts extends SimpleJsonResourceReloadListener {
         }
         if (!poses.containsKey(CarcassPose.LYING)) {
             throw new JsonParseException("it has no lying pose");
-        }
-        if (!poses.containsKey(CarcassPose.HANGING)) {
-            Carcasses.LOGGER.warn("[Carcasses] {} has no hanging pose, so it is drawn lying", species);
-            poses.put(CarcassPose.HANGING, poses.get(CarcassPose.LYING));
         }
         return poses;
     }

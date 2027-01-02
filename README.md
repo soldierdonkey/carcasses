@@ -223,7 +223,7 @@ In an inventory slot the lying pose is scaled to fit. An animal as large as a po
 | `parts` | The parts that can be cut off. `skin` turns the hide into meat |
 | `unwraps` | `[u, v, width, height, depth]` of each box in the mob's texture, laid out as in vanilla |
 | `joints` | A tree: `at` in the space of the `parent` (optional) |
-| `poses` | `lying`, and `hanging` if it can hang. `root` places the animal (`at`, `turn`), `turns` and `shifts` bend and move joints |
+| `poses` | `lying`, and `hanging` if it can hang. Without `hanging`, one that hangs all the same, by command, is drawn lying, with one warning. `root` places the animal (`at`, `turn`), `turns` and `shifts` bend and move joints |
 | `elements` | What to draw, below |
 
 Turns are degrees about x, then y, then z.
@@ -289,7 +289,7 @@ python3 tools/fit_layout.py scale new.json ...       # a first layout for an ani
 python3 tools/fit_layout.py wounds pig.json species.json --write    # the wounds of a species file, from the pose
 ```
 
-`cow.png` is the mob's texture, from the game or a resource pack. `preview_layout.py --help` lists the options: `--look coat=black` picks a look, and `--texture wool=sheep_fur.png` gives the picture of one of `textures`; `--check` looks for faces that flicker, pieces that are too thin and poses that don't fit, for which it reads `hanging_room` from the species file of the same name, or takes `--room 1`; `--stages fresh+wool,wool+head` draws and checks other stages, by the parts that are gone, with `fresh` for one that hasn't bled. It does the same maths as `CarcassLayout.java`, so change both together. `fit_layout.py --help` lists what `scale` needs, and the [style guide](STYLE.md#working-method) says when to use it.
+`cow.png` is the mob's texture, from the game or a resource pack. `preview_layout.py --help` lists the options: `--look coat=black` picks a look, and `--texture wool=sheep_fur.png` gives the picture of one of `textures`; `--check` looks for faces that flicker, pieces that are too thin and poses that don't fit, for which it reads `hanging_room` from the species file of the same name, or takes `--room 1`; `--stages fresh+wool,wool+head` draws and checks other stages, by the parts that are gone, with `fresh` for one that hasn't bled. A layout without a `hanging` pose never bleeds, so its usual stages are the whole animal and one for each of its `parts` but the last, in the order of the file. It does the same maths as `CarcassLayout.java`, so change both together. `fit_layout.py --help` lists what `scale` needs, and the [style guide](STYLE.md#working-method) says when to use it.
 
 ### Publishing to CurseForge
 

@@ -8,9 +8,10 @@
 hide.png is the mob's texture, from the vanilla jar or a resource pack, for the look that is drawn. --look picks one of
 the layout's looks, and can be repeated; without it the first name of each counts. --texture gives the picture of a
 texture that the layout has under 'textures'. A stage is a number from 0 (fresh) to 5 (cut 2), or the removed parts
-joined with "+", with "fresh" first if it hasn't bled. A view is pose:yaw:pitch, where yaw 180 looks at the side the
+joined with "+", with "fresh" first if it hasn't bled. An animal without a hanging pose, such as a fish, never bleeds:
+its stages are 0 for the whole one and one more for each of its parts but the last, in the order of 'parts'. A view is pose:yaw:pitch, where yaw 180 looks at the side the
 carcass faces. --floor lists the lying elements that sink into the floor. --check looks for what STYLE.md forbids and
-can be measured, at stages 0 to 5, with each part gone alone and at the stages given, in every pose, and with every look
+can be measured, at all those stages, with each part gone alone and at the stages given, in every pose, and with every look
 that a 'when' names. It exits with 1 if it finds any. The hanging pose has to fit the free blocks under the hook: --room,
 or 'hanging_room' in the species file with the layout's name, data/<namespace>/carcasses/<path>.json, or 2.
 
@@ -31,11 +32,18 @@ NORMAL = {"front": (0, 0, -1), "back": (0, 0, 1), "right": (-1, 0, 0), "left": (
           "bottom": (0, 1, 0)}
 TO_BLOCK = np.array([-1, -1, 1])
 ROOM, MOST_ROOM = 2, 3          # free blocks under the hook: without hanging_room, and the most. As in Species.java
+VIEWS = "lying:180:-30,lying:120:-28,lying:325:-28,hanging:180:-5,hanging:325:-8"
 SKY, FLOOR, GROUT = (112, 128, 140), (122, 118, 110, 255), (100, 97, 90, 255)
 
 
 def usual_stages(layout):
-    """Stages 0 to 5, each with its name, the removed parts and whether it has bled. A bird has wings, not forelegs."""
+    """Stages 0 to 5, each with its name, the removed parts and whether it has bled. A bird has wings, not forelegs.
+
+    Without a hanging pose it can't bleed, and its parts come off one by one, in the order of the file."""
+    if "hanging" not in layout["poses"]:
+        parts = layout["parts"]
+        return [("fresh", [], False)] + [(f"{part.replace('_', ' ')} off", parts[:i], False)
+                                         for i, part in enumerate(parts[:-1], 1)]
     fore = ["head", "skin", "shoulder"] + [part for part in layout["parts"] if part.endswith(("foreleg", "wing"))]
     return [("fresh", [], False), ("drained", [], True), ("head off", fore[:1], True), ("skinned", fore[:2], True),
             ("cut 1", fore, True), ("cut 2", fore + ["middle"], True)]
@@ -51,6 +59,7 @@ def stage(text, layout):
     parts = text.split("+")
     drained = parts[0] != "fresh"
     parts = parts if drained else parts[1:]
+    drained &= "hanging" in layout["poses"]
     for part in parts:
         if part not in layout["parts"]:
             raise SystemExit(f"--stages: {part!r} is no part of the layout; it has {', '.join(layout['parts'])}")
@@ -317,13 +326,17 @@ def problems(layout, gore, looks, more=(), room=ROOM):
                     found.append(f"element {number}: hide only {side:.2f} thick, {least} is the least")
         elif element.get("tile") in ("bone", "rib") and min(size) < 0.59:
             found.append(f"element {number}: bone only {min(size):.2f} thick, 0.6 is the least")
-    alone = [(f"{'skinned, ' * skinned}{part} gone", [part] + ["skin"] * skinned, True)
-             for part in layout["parts"] if part != "skin" for skinned in (False, True)]
+    bleeds = "hanging" in layout["poses"]
+    alone = [(f"{'skinned, ' * skinned}{part} gone", [part] + ["skin"] * skinned, bleeds)
+             for part in layout["parts"] if part != "skin" and len(layout["parts"]) > 1
+             for skinned in ((False, True) if "skin" in layout["parts"] else (False,))]
     alone += [stage for stage in more if stage not in usual]
     views = [(pose, *shape) for pose in layout["poses"] for shape in shapes(layout, looks)]
     for pose, shape, worn in views:
         for stage, removed, drained in usual + alone:
             faces = list(quads(layout, gore, pose, set(removed), drained, worn))
+            if not faces:
+                continue                                # all of it is gone
             at = np.array([f[0] for f in faces])
             low, high = at[..., 1].min(), at[..., 1].max()
             if (stage, removed, drained) in alone:
@@ -411,9 +424,9 @@ def main():
     parser.add_argument("--gore", default=str(ASSETS / "textures/entity/gore.png"))
     parser.add_argument("--look", type=pair, action="append", default=[], metavar="LOOK=NAME")
     parser.add_argument("--texture", type=pair, action="append", default=[], metavar="NAME=PNG")
-    parser.add_argument("--stages", default="0,1,2,3,4,5")
+    parser.add_argument("--stages", help="default: all usual ones")
     parser.add_argument("--size", type=int, default=320)
-    parser.add_argument("--views", default="lying:180:-30,lying:120:-28,lying:325:-28,hanging:180:-5,hanging:325:-8")
+    parser.add_argument("--views", help="default: three lying and, if it can hang, two hanging")
     parser.add_argument("--floor", action="store_true")
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--room", type=int, choices=range(1, MOST_ROOM + 1))
@@ -433,8 +446,12 @@ def main():
     for name, path in extra.items():
         textures[f"hide {name}"] = load(path), layout["textures"][name]["texture_size"]
     looks = chosen(layout, args.look)
-    stages = [stage(text, layout) for text in args.stages.split(",")]
-    views = [(v.split(":")[0], *map(float, v.split(":")[1:])) for v in args.views.split(",")]
+    stages = [stage(text, layout) for text in args.stages.split(",")] if args.stages else usual_stages(layout)
+    views = [(v.split(":")[0], *map(float, v.split(":")[1:])) for v in (args.views or VIEWS).split(",")]
+    for pose, *_ in views:
+        if pose not in layout["poses"] and args.views:
+            raise SystemExit(f"--views: the layout has no pose {pose!r}; it has {', '.join(layout['poses'])}")
+    views = [view for view in views if view[0] in layout["poses"]]
 
     room, source = (args.room, "from --room") if args.room else room_of(args.layout)
     if "hanging" in layout["poses"]:
