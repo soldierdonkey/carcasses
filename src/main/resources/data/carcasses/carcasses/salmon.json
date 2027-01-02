@@ -8,6 +8,7 @@
       "parts": ["head"],
       "tool_tags": ["carcasses:cleavers"],
       "loot_table": "carcasses:salmon/head",
+      "effects": "carcasses:fish",
       "wound": {"lying": [9, 1.5, -0.2]}
     },
     {
@@ -15,6 +16,7 @@
       "after": ["head"],
       "tool_tags": ["carcasses:skinning_knives"],
       "loot_table": "carcasses:salmon/upper_fillet",
+      "effects": "carcasses:fish",
       "wound": {"lying": [1.3, 1.4, 0.2]}
     },
     {
@@ -22,6 +24,7 @@
       "after": ["head", "upper_fillet"],
       "tool_tags": ["carcasses:skinning_knives"],
       "loot_table": "carcasses:salmon/lower_fillet",
+      "effects": "carcasses:fish",
       "wound": {"lying": [3.4, 1.1, -0.2]}
     }
   ]

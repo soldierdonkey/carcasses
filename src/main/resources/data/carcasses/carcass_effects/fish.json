@@ -1,0 +1,11 @@
+{
+  "cut_sounds": [
+    {"sound": "minecraft:item.axe.strip", "volume": 0.3},
+    {"sound": "minecraft:block.honey_block.step", "volume": 0.3},
+    {"sound": "minecraft:block.honey_block.break", "volume": 1.0, "pitch": 0.8}
+  ],
+  "cut_spray": [
+    {"particle": "minecraft:block minecraft:redstone_block", "count": 8, "spread": 0.04, "speed": 0.03}
+  ],
+  "cut_break": false
+}

@@ -8,6 +8,7 @@
       "parts": ["skin"],
       "tool_tags": ["carcasses:skinning_knives"],
       "loot_table": "carcasses:pufferfish/skin",
+      "effects": "carcasses:fish",
       "wound": {"lying": [0.9, 4.2, -0.1]}
     },
     {
@@ -15,6 +16,7 @@
       "after": ["skin"],
       "tool_tags": ["carcasses:cleavers"],
       "loot_table": "carcasses:pufferfish/meat",
+      "effects": "carcasses:fish",
       "wound": {"lying": [0.5, 2.4, -0.8]}
     }
   ]

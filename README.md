@@ -166,7 +166,7 @@ A name that the species doesn't have never holds, without an error. Vanilla's wa
 
 ### Effects
 
-The sounds and blood of all species are in `data/carcasses/carcass_effects/default.json`. A cut that should sound and look different, such as shearing, names a file of its own in `effects`.
+The sounds and blood of all species but the fish are in `data/carcasses/carcass_effects/default.json`. A cut that should sound and look different names a file of its own in `effects`: `shear.json` for shearing, and `fish.json` for the cuts of the three fish, which spray less, as they are small.
 
 | Key | Meaning |
 | --- | --- |
@@ -177,7 +177,7 @@ The sounds and blood of all species are in `data/carcasses/carcass_effects/defau
 
 A `particle` is written as in the `/particle` command, options included. A sound or particle that doesn't exist, such as one of a mod that isn't installed, is left out with a warning.
 
-`"effects": "carcasses:shear"` in a cut is the file `data/carcasses/carcass_effects/shear.json`. Only `cut_sounds`, `cut_spray` and `cut_break` count there; nothing is taken over from the default file. If the file is missing or broken, the cut still works, but without sounds or spray of its own, and with the sound and red bits of a carcass being broken, whatever its `cut_break` says. The file for the sheep's wool, without blood:
+`"effects": "carcasses:shear"` in a cut is the file `data/carcasses/carcass_effects/shear.json`. Only `cut_sounds`, `cut_spray` and `cut_break` count there; nothing is taken over from the default file. A file with `cut_break` off also loses the sound of the break: `fish.json` names that sound itself. If the file is missing or broken, the cut still works, but without sounds or spray of its own, and with the sound and red bits of a carcass being broken, whatever its `cut_break` says. The file for the sheep's wool, without blood:
 
 ```json
 {
