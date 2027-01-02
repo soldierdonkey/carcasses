@@ -1,0 +1,28 @@
+{
+  "entity": "#carcasses:salmon",
+  "replaces": ["minecraft:salmon", "minecraft:cooked_salmon", "minecraft:bone_meal"],
+  "stack_size": 16,
+  "hitbox": {"lying": [10, 4, 16]},
+  "cuts": [
+    {
+      "parts": ["head"],
+      "tool_tags": ["carcasses:cleavers"],
+      "loot_table": "carcasses:salmon/head",
+      "wound": {"lying": [9, 1.5, -0.2]}
+    },
+    {
+      "parts": ["upper_fillet"],
+      "after": ["head"],
+      "tool_tags": ["carcasses:skinning_knives"],
+      "loot_table": "carcasses:salmon/upper_fillet",
+      "wound": {"lying": [1.3, 1.4, 0.2]}
+    },
+    {
+      "parts": ["lower_fillet"],
+      "after": ["head", "upper_fillet"],
+      "tool_tags": ["carcasses:skinning_knives"],
+      "loot_table": "carcasses:salmon/lower_fillet",
+      "wound": {"lying": [3.4, 1.1, -0.2]}
+    }
+  ]
+}

@@ -6,7 +6,7 @@ Forge 1.20.1 mod by soldierdonkey2.
 
 ## What it does
 
-This is an early prototype with six animals. An adult cow, pig, sheep, rabbit, chicken or polar bear leaves a carcass in place of its meat, leather, wool, hide, foot, feathers and fish. It is one item, `carcasses:carcass`, and one block, or three for a polar bear, drawn whole, bled out and at each stage of being cut up. Lay it on the ground, or hang it by clicking the underside or side of a chain with it; it needs two free blocks below, a rabbit or a chicken only one and a polar bear three. Then:
+This is an early prototype with six animals and three fish. An adult cow, pig, sheep, rabbit, chicken or polar bear leaves a carcass in place of its meat, leather, wool, hide, foot, feathers and fish, and so do a cod, a salmon and a pufferfish. It is one item, `carcasses:carcass`, and one block, or three for a polar bear, drawn whole, bled out and at each stage of being cut up. Lay it on the ground, or hang it by clicking the underside or side of a chain with it; it needs two free blocks below, a rabbit or a chicken only one and a polar bear three. Then:
 
 1. Click it with an axe to bleed it. That takes 60 seconds for a polar bear, 45 for a cow, 35 for a pig or a sheep and 15 for a rabbit or a chicken, and only works while it hangs. Progress is saved.
 2. Cut it up, hanging or on the ground: the head with an axe, the skin or the feathers with shears, then three cuts of meat with an axe, or two for a rabbit or a chicken. Each click gives loot, and Looting works.
@@ -17,6 +17,8 @@ A rabbit carcass keeps its coat: any of the six, or the killer bunny's. A rabbit
 
 A polar bear is as large as the living one: lying it is three blocks long, hanging it is two high, with its head and forelegs in the block below. It gives beef, as vanilla has no meat of its own for it, and with the last cut the fish that it drops in vanilla.
 
+A cod, a salmon or a pufferfish is too small to be hung and isn't bled: lay it down and cut it up at once. A cod or a salmon loses its head to an axe, for 1 bone meal, then its upper and its lower fillet to shears. That is 1 to 2 cod or 1 to 3 salmon, and a bone. A pufferfish, fully puffed, loses its spiny skin to shears, for 1 bone meal, then an axe takes the rest: 1 to 3 pufferfish and a bone.
+
 At any stage a carcass can be broken and gives itself back as it is. One taken down half-bled has to bleed again from the start; what was cut off stays off. With Carry On installed, a carried carcass looks as it is: its animal, its looks and what was cut off. To get one with commands:
 
 ```
@@ -26,14 +28,17 @@ At any stage a carcass can be broken and gives itself back as it is. One taken d
 /give @p carcasses:carcass{BlockEntityTag:{Species:"carcasses:rabbit",Looks:{coat:"black"}}}
 /give @p carcasses:carcass{BlockEntityTag:{Species:"carcasses:chicken"}}
 /give @p carcasses:carcass{BlockEntityTag:{Species:"carcasses:polar_bear"}}
+/give @p carcasses:carcass{BlockEntityTag:{Species:"carcasses:cod"}}
+/give @p carcasses:carcass{BlockEntityTag:{Species:"carcasses:salmon"}}
+/give @p carcasses:carcass{BlockEntityTag:{Species:"carcasses:pufferfish"}}
 /setblock ~ ~ ~ carcasses:carcass[facing=north,pose=hanging]{Drained:1b,Removed:["head","skin"]}
 ```
 
-The third and fourth are for species with [looks](#looks), the sheep and the rabbit; the cow, the pig, the chicken and the polar bear have none.
+The third and fourth are for species with [looks](#looks), the sheep and the rabbit; the others have none.
 
 The carcass wears whichever texture of the animal is loaded, at any resolution, as long as it keeps vanilla's layout.
 
-**With Butchery installed**, turn off its own carcasses of these animals (`"Cow Carcass" = false`, `"Pig Carcass" = false`, `"Sheep Carcass" = false`, `Rabbit = false`, `"Chicken Carcass" = false` and `"Polar Bear" = false` in `config/Butchery.toml`). Otherwise they leave both, and Butchery deletes beef and leather lying nearby.
+**With Butchery installed**, turn off its own carcasses of these animals (`"Cow Carcass" = false`, `"Pig Carcass" = false`, `"Sheep Carcass" = false`, `Rabbit = false`, `"Chicken Carcass" = false`, `"Polar Bear" = false`, `Cod = false`, `Salmon = false` and `Pufferfish = false` in `config/Butchery.toml`). Otherwise they leave both, and Butchery deletes beef and leather lying nearby.
 
 ## Configuration
 
@@ -41,7 +46,7 @@ Everything is in datapack files, read again on `/reload`. To change one, put a f
 
 ### Species files
 
-`data/<namespace>/carcasses/<path>.json` holds the rules of the species `<namespace>:<path>`, and its look is in a [layout file](#drawing-carcasses) with the same name. [cow.json](src/main/resources/data/carcasses/carcasses/cow.json) is the example to copy.
+`data/<namespace>/carcasses/<path>.json` holds the rules of the species `<namespace>:<path>`, and its look is in a [layout file](#drawing-carcasses) with the same name. [cow.json](src/main/resources/data/carcasses/carcasses/cow.json) is the example to copy, or [cod.json](src/main/resources/data/carcasses/carcasses/cod.json) for an animal that is neither hung nor bled.
 
 | Key | Meaning | When missing |
 | --- | --- | --- |
@@ -136,7 +141,7 @@ Looks and names use `a-z`, `0-9` and `_`. The [layout file](#drawing-carcasses) 
 
 The tooltip names a look if the language file has `carcass.<namespace>.<path>.<look>.<name>`, such as `"carcass.carcasses.sheep.wool.red": "Red wool"`.
 
-A carcass with parts gone says `Partly butchered` there. If the language file has `carcass.<namespace>.<path>.without.<part>` for every part that is gone, it shows those names instead, such as `"carcass.carcasses.sheep.without.wool": "Shorn"` for a sheep that lost nothing but its wool, alive or as a carcass. `Bled out` stays on a line of its own.
+A carcass with parts gone says `Partly butchered` there. If the language file has `carcass.<namespace>.<path>.without.<part>` for every part that is gone, it shows those names instead, such as `"carcass.carcasses.sheep.without.wool": "Shorn"` for a sheep that lost nothing but its wool, alive or as a carcass, and `Headless` for a cod without its head. `Bled out` stays on a line of its own.
 
 ### Loot by look
 
@@ -185,7 +190,7 @@ A `particle` is written as in the `/particle` command, options included. A sound
 
 | Tag | What it holds |
 | --- | --- |
-| `carcasses:cow`, `carcasses:pig`, `carcasses:sheep`, `carcasses:rabbit`, `carcasses:chicken`, `carcasses:polar_bear` (entity types) | The animals that leave a cow's, a pig's, a sheep's, a rabbit's, a chicken's or a polar bear's carcass |
+| `carcasses:cow`, `carcasses:pig`, `carcasses:sheep`, `carcasses:rabbit`, `carcasses:chicken`, `carcasses:polar_bear`, `carcasses:cod`, `carcasses:salmon`, `carcasses:pufferfish` (entity types) | The animals that leave the carcass of that name. Empty one in a datapack, with `"replace": true`, and they drop what they do in vanilla |
 | `carcasses:cleavers` (items) | Axes, and `#forge:cleaver` and `#c:cleaver` |
 | `carcasses:skinning_knives` (items) | Shears, and `#forge:tools/knives`, `#forge:skinning_knives` and `#c:skinning_knives` |
 | `carcasses:hanging_supports` (blocks) | Chains, and Butchery's hook and rope if it is installed |

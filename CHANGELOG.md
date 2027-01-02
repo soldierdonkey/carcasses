@@ -11,6 +11,7 @@ Minecraft 1.20.1, Forge 47+.
 - A rabbit carcass keeps its coat, the killer bunny's included. It needs only one free block to hang.
 - A chicken carcass is plucked instead of skinned, for 1 to 2 feathers, and more with Looting. It needs only one free block to hang too.
 - A polar bear carcass is as large as the living one: three blocks long on the ground, and it needs three free blocks to hang. It gives 4 to 9 beef, and the fish it had eaten.
+- Cod, salmon and pufferfish carcasses, left in place of the fish and its bone meal. They lie only, and are cut up at once, without hanging or bleeding: head and two fillets, or the pufferfish's spiny skin and its meat. They give 1 to 2 cod, 1 to 3 salmon or 1 to 3 pufferfish, more with Looting, a bone and a bone meal.
 - Carcasses can be hung from a chain, and give themselves back when broken.
 - Hanging carcasses bleed out, a polar bear in 60 seconds, a cow in 45, a pig and a sheep in 35 and a rabbit and a chicken in 15, and drained ones are cut up for loot: five cuts, four for a rabbit or a chicken, and one more for a sheep's wool.
 - Species files: the rules of an animal are data, with its loot, tools, sounds and blood.

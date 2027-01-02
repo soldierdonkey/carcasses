@@ -1,0 +1,21 @@
+{
+  "entity": "#carcasses:pufferfish",
+  "replaces": ["minecraft:pufferfish", "minecraft:bone_meal"],
+  "stack_size": 16,
+  "hitbox": {"lying": [12, 9, 12]},
+  "cuts": [
+    {
+      "parts": ["skin"],
+      "tool_tags": ["carcasses:skinning_knives"],
+      "loot_table": "carcasses:pufferfish/skin",
+      "wound": {"lying": [0.9, 4.2, -0.1]}
+    },
+    {
+      "parts": ["meat"],
+      "after": ["skin"],
+      "tool_tags": ["carcasses:cleavers"],
+      "loot_table": "carcasses:pufferfish/meat",
+      "wound": {"lying": [0.5, 2.4, -0.8]}
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "entity": "#carcasses:cod",
+  "replaces": ["minecraft:cod", "minecraft:cooked_cod", "minecraft:bone_meal"],
+  "stack_size": 16,
+  "hitbox": {"lying": [7, 3, 15]},
+  "cuts": [
+    {
+      "parts": ["head"],
+      "tool_tags": ["carcasses:cleavers"],
+      "loot_table": "carcasses:cod/head",
+      "wound": {"lying": [3.3, 1, 0.1]}
+    },
+    {
+      "parts": ["upper_fillet"],
+      "after": ["head"],
+      "tool_tags": ["carcasses:skinning_knives"],
+      "loot_table": "carcasses:cod/upper_fillet",
+      "wound": {"lying": [-0.1, 0.9, 0.5]}
+    },
+    {
+      "parts": ["lower_fillet"],
+      "after": ["head", "upper_fillet"],
+      "tool_tags": ["carcasses:skinning_knives"],
+      "loot_table": "carcasses:cod/lower_fillet",
+      "wound": {"lying": [1.2, 0.6, 0.1]}
+    }
+  ]
+}
