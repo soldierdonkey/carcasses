@@ -1,6 +1,6 @@
 {
-  "size": [128, 192],
-  "palettes": {"red": 0, "pink": 64, "pale": 128},
+  "size": [128, 256],
+  "palettes": {"red": 0, "pink": 64, "pale": 128, "orange": 192},
   "unwraps": {
     "skinned_body": [0, 0, 12, 18, 10],
     "fat_cap": [64, 36, 12, 18, 10],
@@ -23,6 +23,8 @@
     "eye": [16, 48, 3, 2],
     "rope": [24, 48, 8, 8],
     "blood": [32, 48, 16, 16],
-    "dried_blood": [48, 48, 12, 12]
+    "dried_blood": [48, 48, 12, 12],
+    "fish_eye": [20, 48, 3, 3],
+    "cut_fillet": [0, 57, 20, 5]
   }
 }

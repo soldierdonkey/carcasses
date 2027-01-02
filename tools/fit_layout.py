@@ -48,7 +48,7 @@ HEAD_TURN, LONG_NECK_TURN, LONG_NECK = 16, 35, 2    # how far the head may turn 
 TOUCHES = 0.2               # near enough to the floor to stop turning
 DEEPEST = -0.45             # the lowest that anything may sink into the floor
 OUT = 0.3                   # the bleeding wound lies this far in front of the throat
-CUT_TILES = ("cut_neck", "cut_torso", "cut_limb")
+CUT_TILES = ("cut_neck", "cut_torso", "cut_limb", "cut_fillet")
 WOUND = re.compile(r'"wound":\s*(\[[^\]]*\]|\{[^}]*\})')
 
 

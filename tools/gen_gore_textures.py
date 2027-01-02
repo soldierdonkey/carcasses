@@ -44,6 +44,13 @@ PALETTES = {
         "THIN_FAT": [(211, 167, 138), (214, 173, 141), (217, 180, 145)],
         "FAT": [(217, 185, 145), (226, 199, 158), (233, 211, 172), (239, 222, 188)],
     },
+    # Salmon: dull orange flesh with pale seams of fat.
+    "orange": {
+        "MEAT": [(140, 60, 38), (160, 76, 49), (179, 93, 61), (196, 110, 75), (211, 127, 90)],
+        "SEAM": [(108, 40, 28), (123, 50, 34)],
+        "THIN_FAT": [(208, 150, 118), (213, 161, 130), (216, 170, 139)],
+        "FAT": [(210, 181, 150), (221, 197, 168), (231, 212, 188), (238, 224, 204)],
+    },
 }
 
 # Shared by all palettes, dark to light.
@@ -355,6 +362,34 @@ def eye():
     return t
 
 
+def fish_eye():
+    """A dead fish's open eye, 3x3: clouded white where the pupil was, in a dark rim."""
+    t = Tile("fish_eye", 20, 48, 3, 3, 47)
+    rim, dull, pale = (38, 32, 34), (128, 126, 122), (176, 174, 166)
+    for y, row in enumerate(((rim, rim, rim), (rim, pale, dull), (rim, dull, rim))):
+        for x, colour in enumerate(row):
+            t.put(x, y, colour)
+    return t
+
+
+def cut_fillet():
+    """A fish cut along its spine, seen from the cut, 20x5, head first and back at the top: flakes of meat that lean back from
+    the spine, with pale seams between them."""
+    t = Tile("cut_fillet", 0, 57, 20, 5, 48)
+    grain, holes = Noise("fillet1"), Noise("fillet2")
+    for x, y in t.cells():
+        flake = (x - 1.0 * abs(y - 2)) % 4
+        colour = pick(MEAT[:4], stretch(0.5 * grain(x / 2.5, y / 1.5) + 0.5 * flake / 4, 1.5))
+        if flake < 1 and holes(x / 1.5, y / 1.5) > 0.25:
+            colour = pick(MEAT[4:] + THIN_FAT[:1], holes(x, y + 9))
+        if y == 2:                                                  # the dark meat along the spine
+            colour = pick(SEAM + MEAT[:1], holes(x, y + 20))
+        elif y == 4:
+            colour = pick(THIN_FAT[1:] + FAT[:2], holes(x / 1.5, y + 30))
+        t.put(x, y, colour)
+    return t
+
+
 def rope():
     t = Tile("rope", 24, 48, 8, 8, 44)
     for x, y in t.cells():
@@ -377,7 +412,7 @@ def dried_blood():
 
 
 TILES = [skinned_body, fat_cap, skinned_leg, rib_meat, rib_scraps, cut_torso, cut_neck, cut_limb, cavity, hollow, flesh, bone,
-         rib, fat, muzzle, tongue, eye, rope, blood, dried_blood]
+         rib, fat, muzzle, tongue, eye, rope, blood, dried_blood, fish_eye, cut_fillet]
 
 
 def png(pixels):

@@ -201,6 +201,7 @@ All gore comes from [`gore.png`](src/main/resources/assets/carcasses/textures/en
 | `cut_torso` | Where the body is cut across, one on each side of a cut. `stretch`, and `omit` the four thin sides |
 | `cavity` | A box sunk into the body behind a `cut_torso`, seen through its hole. 2.5 to 4 deep. Where both ends of a section have one, each takes less than half |
 | `cut_neck` | Where the head came off: on the neck, no wider than the skinned neck, and on the back of the head, on the `head` joint |
+| `cut_fillet` | The inside of a [fish](#fish) cut along its spine: flakes of meat with pale seams. Not stretched, head first and back at the top |
 | `cut_limb` | Where a leg came off. Often another place in each pose. No wider than the narrow shell, and 0.1 to 0.15 outside the surface, so one with the hide and another, further in, without |
 | `rib` | A rib along its length, as a `path` |
 | `bone` | Spine, breastbone, neck, tail |
@@ -210,6 +211,7 @@ All gore comes from [`gore.png`](src/main/resources/assets/carcasses/textures/en
 | `blood`, `dried_blood` | The throat only |
 | `fat` | Not used by the cow |
 | `muzzle`, `tongue`, `eye` | The face |
+| `fish_eye` | The open eye of a dead fish, clouded white in a dark rim. `stretch` |
 | `rope` | Hanging |
 
 `skinned_body` and `skinned_leg` are painted 12 x 18 x 10 and 4 x 12 x 4. With `hide`, the slice is scaled to them, so the same painting fits any four-legged body. **Without `hide`, as for `fat_cap`, the slice is in the painting's own units**: for a body of another length keep the cow's slices and change only the boxes. Texels up to 1.3 times narrower or wider are fine.
@@ -248,7 +250,7 @@ Every layout names a meat palette with `"palette"`. All palettes have the same p
 | `red` | cow, sheep, polar bear, deer, humanoids, hostiles other than zombies | dark maroon, (70, 13, 15) to (141, 45, 38) | done |
 | `pink` | pig, rabbit | dull pink, (112, 46, 46) to (183, 106, 98) | done |
 | `pale` | chicken, cod, pufferfish | pale flesh with yellowish fat, (152, 90, 82) to (217, 159, 143) | done |
-| `orange` | salmon | | when it is drawn |
+| `orange` | salmon | dull orange with pale seams, (140, 60, 38) to (211, 127, 90) | done |
 | `rotten` | zombies | | when it is drawn |
 
 A palette changes the meat, its dark seams, the thin fat and, slightly, the thick fat. Bone, blood, the hollow, tendon, rope and the face are the same for all.
@@ -305,7 +307,7 @@ A palette changes the meat, its dark seams, the thin fat and, slightly, the thic
    python3 tools/fit_layout.py wounds pig.json src/main/resources/data/carcasses/carcasses/pig.json --write
    ```
 
-   It takes the middle of the cut faces that a cut lays bare; the belly, if the cut takes only a covering; or the hips, if nothing is left. For that the cut faces need the tiles `cut_neck`, `cut_torso` or `cut_limb`, the belly has to be on the root joint, and the joints of limbs have to end in `leg` or `wing`. The bleeding wound is the `hollow` slot in the throat.
+   It takes the middle of the cut faces that a cut lays bare; the belly, if the cut takes only a covering; or the hips, if nothing is left. For that the cut faces need the tiles `cut_neck`, `cut_torso`, `cut_fillet` or `cut_limb`, the belly has to be on the root joint, and the joints of limbs have to end in `leg` or `wing`. The bleeding wound is the `hollow` slot in the throat.
 10. **Look at it in the game**, beside the cow.
 
 ### Pictures to make
