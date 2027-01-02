@@ -15,6 +15,7 @@ Minecraft 1.20.1, Forge 47+.
 - Hanging carcasses bleed out, a polar bear in 60 seconds, a cow in 45, a pig and a sheep in 35 and a rabbit and a chicken in 15, and drained ones are cut up for loot: five cuts, four for a rabbit or a chicken, and one more for a sheep's wool.
 - Species files: the rules of an animal are data, with its loot, tools, sounds and blood.
 - Species files can set how many free blocks a carcass needs to hang, one to three.
+- A species without a hanging hitbox can't be hung. Clicked onto a chain, it says `This is too small to be hung`.
 - Species files can give a carcass a hitbox of up to three blocks in each direction. All of it can be clicked, bumped into and broken as one, and moved with Carry On.
 - In an inventory slot every carcass is drawn large enough to recognise. A polar bear fills the slot, and smaller animals stay somewhat smaller.
 - Carry On shows the carcass that is carried, with its looks and its cuts, to other players too.

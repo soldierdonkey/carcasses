@@ -48,7 +48,7 @@ Everything is in datapack files, read again on `/reload`. To change one, put a f
 | `entity` | The entity that leaves it: an ID, or a `#tag` | the file is rejected |
 | `replaces` | Items taken out of the animal's drops: IDs or `#tags` | nothing is taken out |
 | `stack_size` | Carcasses in a stack, 8 to 16 | 16 |
-| `hitbox` | The space it fills, for `lying` and `hanging`: `[width, height]` or `[width, height, length]` in pixels, each 1 to 48. See [Hitbox](#hitbox). Without `hanging`, it can't be hung | `lying` is `[16, 12]` |
+| `hitbox` | The space it fills, for `lying` and `hanging`: `[width, height]` or `[width, height, length]` in pixels, each 1 to 48. See [Hitbox](#hitbox). Without `hanging`, it can't be hung, and the action bar says that it is too small | `lying` is `[16, 12]` |
 | `hanging_room` | How many blocks below the chain or hook must be air to hang it, 1 to 3, its own block included. Checked only when it is hung: the lower ones stay free for other blocks. The hanging pose in the [layout](#drawing-carcasses) has to fit. If the hanging `hitbox` is taller, that counts instead | 2 |
 | `bleeding` | `tool_tags`, `seconds`, and the `wound` it drips from. Needs a `hanging` hitbox, or the file is rejected | it can be cut at once |
 | `looks` | How one animal can differ from the next, such as its coat: [Looks](#looks) | all look the same |

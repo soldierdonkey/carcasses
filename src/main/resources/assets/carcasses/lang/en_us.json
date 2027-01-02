@@ -36,6 +36,7 @@
   "carcasses.hang.no_room.1": "Needs one free block below to hang",
   "carcasses.hang.no_room.2": "Needs two free blocks below to hang",
   "carcasses.hang.no_room.3": "Needs three free blocks below to hang",
+  "carcasses.hang.too_small": "This is too small to be hung",
   "carcasses.hang.no_space": "Needs more free space around it to hang",
   "carcasses.lay.no_space": "Needs more free space to lie here"
 }

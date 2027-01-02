@@ -42,7 +42,13 @@ final class Hanging {
         }
         CarcassState state = CarcassState.of(stack);
         Species species = SpeciesFiles.get(state.species());
-        if (species == null || !species.canHang()) {
+        if (species == null) {
+            return InteractionResult.FAIL;
+        }
+        if (!species.canHang()) {
+            if (!level.isClientSide) {
+                player.displayClientMessage(Component.translatable("carcasses.hang.too_small"), true);
+            }
             return InteractionResult.FAIL;
         }
         BlockPos pos = context.getClickedPos().below();
